@@ -2,7 +2,7 @@ package src.character;
 
 import src.modules.food;
 
-public  class charcter {
+public  class character {
     private String name;
     private char sex;
     private int age;
@@ -42,7 +42,7 @@ public  class charcter {
     }
 
     public static void setTotalMagic(int totalMagic) {
-        charachter.totalMagic = totalMagic;
+        character.totalMagic = totalMagic;
     }
 
     public void sound() {
@@ -63,7 +63,7 @@ public  class charcter {
             }
         }
         int key = getNextKey();
-       else if(key = VK_RIGHT) {
+        if(key = VK_RIGHT) {
             player.setLocation(player.getX() + 1 ,player.getY());
             player.setRotation(0);
         }

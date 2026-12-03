@@ -40,19 +40,33 @@ public class Lycanthrope extends Creature {
     private void mourir() {
         vivant = false;
     }
-    public void transformationHumain() {
-        //Todo
-        double probabilite = (new Random()).nextDouble();
-        if(probabilite <= chanceTransfoHumainDef) this.mourir();
-        if(vivant)
-            etatTransformation = EtatTransformation.HUMAIN_TEMPORAIRE;
-        else
-            etatTransformation = EtatTransformation.HUMAIN_DEFINITIF;
+
+    public void transformationLoup() {
+        if (etatTransformation != EtatTransformation.LOUP && etatTransformation!= EtatTransformation.HUMAIN_DEFINITIF)
+            etatTransformation = EtatTransformation.LOUP;
+        else throw new IllegalArgumentException("Un lycanthrope ou un humain definitif peuvent pas se transformer en lycanthrope");
     }
 
-    private static enum EtatTransformation {
+    public void transformationHumain(double probabilite) {
+        if(etatTransformation != EtatTransformation.HUMAIN_TEMPORAIRE && etatTransformation!= EtatTransformation.HUMAIN_DEFINITIF) {
+            if (probabilite <= chanceTransfoHumainDef) this.mourir();
+            if (vivant)
+                etatTransformation = EtatTransformation.HUMAIN_TEMPORAIRE;
+            else
+                etatTransformation = EtatTransformation.HUMAIN_DEFINITIF;
+        }
+        else throw new IllegalArgumentException("humain definitif ou un humain temporaire peuvent pas se transformer en lycanthrope");
+    }
+
+    public enum EtatTransformation {
         HUMAIN_TEMPORAIRE,LOUP,HUMAIN_DEFINITIF
     }
 
+    public double getChanceTransfoHumainDef() {
+        return chanceTransfoHumainDef;
+    }
 
+    public EtatTransformation getEtatTransformation() {
+        return etatTransformation;
+    }
 }

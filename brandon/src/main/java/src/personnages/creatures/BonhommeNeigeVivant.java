@@ -6,6 +6,10 @@ public final class BonhommeNeigeVivant extends Creature implements EtreFantastiq
     private int compteur;
     private boolean estFondu = false;
 
+    public BonhommeNeigeVivant(String nom, Sexe sexe, int age) {
+        super(nom, sexe, age);
+    }
+
     @Override
     public void faireDesChosesFantastique() {
         // Todo

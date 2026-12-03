@@ -3,6 +3,10 @@ package src.personnages.humanoides;
 import src.personnages.actions.SeDivertir;
 
 public class EnfantVisiteur extends Humanoides implements SeDivertir {
+    public EnfantVisiteur(String nom, Sexe sexe, int age) {
+        super(nom, sexe, age);
+    }
+
     @Override
     public void seDivertir() {
         // Todo

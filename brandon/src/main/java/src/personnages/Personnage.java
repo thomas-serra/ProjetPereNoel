@@ -4,13 +4,19 @@ import src.modules.Nourriture;
 
 public  class Personnage {
     private String nom;
-    private char sexe;
+    private Sexe sexe;
     private int age;
     private boolean indicateurFaim;
     private boolean indicateurFatigue;
     private int niveauFaim;
     public static int magieTotale;
     private int indicateurMagie = 100;
+
+    public Personnage(String nom, Sexe sexe, int age) {
+        this.nom = nom;
+        this.sexe = sexe;
+        this.age = age;
+    }
 
     public void setNom(String nom) {
         this.nom = nom;
@@ -28,11 +34,11 @@ public  class Personnage {
         this.age = age;
     }
 
-    public char getSexe() {
+    public Sexe getSexe() {
         return sexe;
     }
 
-    public void setSexe(char sexe) {
+    public void setSexe(Sexe sexe) {
         this.sexe = sexe;
     }
 
@@ -97,5 +103,10 @@ public  class Personnage {
                 ", niveauFaim=" + niveauFaim +
                 ", indicateurMagie=" + indicateurMagie +
                 '}';
+    }
+
+    public static enum Sexe {
+        MASCULIN,
+        FEMININ;
     }
 }

@@ -43,10 +43,6 @@ public class Lycanthrope extends Creature {
         JEUNE,VIEUX,ADULTE
     }
 
-    private void mourir() {
-        vivant = false;
-    }
-
     public RangHierarchie getRangDomination() {
         return rangDomination;
     }
@@ -66,8 +62,11 @@ public class Lycanthrope extends Creature {
             if (probabilite <= chanceTransfoHumainDef) this.mourir();
             if (vivant)
                 etatTransformation = EtatTransformation.HUMAIN_TEMPORAIRE;
-            else
+            else {
                 etatTransformation = EtatTransformation.HUMAIN_DEFINITIF;
+                vivant = false;
+                setMeute(null);
+            }
         }
         else throw new IllegalArgumentException("humain definitif ou un humain temporaire peuvent pas se transformer en lycanthrope");
     }

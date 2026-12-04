@@ -39,13 +39,15 @@ class LycanthropeTransformationTest {
     @Disabled
     @Test
     void testQuitteMeuteApresTransfoDef(){
-        //Todo
+        lycanthrope.transformationHumain(probaTransfoDef);
+        assert(!lycanthrope.estVivant());
     }
 
     @Disabled
     @Test
     void testMortLycanthropeApresTransfoDef() {
-        //Todo
+        lycanthrope.transformationHumain(probaTransfoDef);
+        assertEquals(lycanthrope.getMeute(),null);
     }
 
 }

@@ -61,12 +61,11 @@ public class Lycanthrope extends Creature {
 
     public void transformationHumain(double probabilite) {
         if(etatTransformation != EtatTransformation.HUMAIN_TEMPORAIRE && etatTransformation!= EtatTransformation.HUMAIN_DEFINITIF) {
-            if (probabilite <= chanceTransfoHumainDef) this.mourir();
+            if (probabilite <= chanceTransfoHumainDef) vivant = false;
             if (vivant)
                 etatTransformation = EtatTransformation.HUMAIN_TEMPORAIRE;
             else {
                 etatTransformation = EtatTransformation.HUMAIN_DEFINITIF;
-                vivant = false;
                 setMeute(null);
             }
         }

@@ -4,6 +4,7 @@ import src.personnages.creatures.Lycanthrope;
 
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Random;
 import java.util.Set;
 
 public class Meute {
@@ -11,31 +12,39 @@ public class Meute {
     private String nomMeute;
     private CoupleAlpha coupleAlpha;
     private int nbLycanthropeOmega;
-
+    private Random randomValueHierarchie = new Random();
 
     public Meute(String nomMeute,CoupleAlpha coupleAlpha) {
         this.nomMeute = nomMeute;
         this.coupleAlpha = coupleAlpha;
-    }
-
-    public Meute(String nomMeute,CoupleAlpha coupleAlpha,Set<Lycanthrope> lycanthropeSet) {
-        this.nomMeute = nomMeute;
-        this.lycanthropeSet = lycanthropeSet;
-        this.coupleAlpha = coupleAlpha;
         ajouterCoupleAlphaMeute(coupleAlpha);
     }
 
-    public void UpdateNbOmega() {
-        this.nbLycanthropeOmega = 0;
-        for (Lycanthrope l : lycanthropeSet) {
-            if(l.getRangDomination() == RangHierarchie.OMEGA.getValue()) {
-                this.nbLycanthropeOmega +=1;
-            }
-        }
+    public Meute(String nomMeute,CoupleAlpha coupleAlpha,Set<Lycanthrope> lycanthropeSet) {
+        this(nomMeute, coupleAlpha);
+        for(Lycanthrope l : lycanthropeSet) ajouterLycanthrope(l);
     }
 
     public void ajouterLycanthrope(Lycanthrope lycanthrope) {
+
+        if(lycanthropeSet.contains(lycanthrope)) return;
+
+        if (nbLycanthropeOmega == 0 && !lycanthrope.equals(coupleAlpha.getMaleAlpha()) && !lycanthrope.equals(coupleAlpha.getFemelleAlpha())) {
+            lycanthrope.setRangDomination(RangHierarchie.OMEGA);
+            ++nbLycanthropeOmega;
+        }
+        else if (!lycanthrope.equals(coupleAlpha.getMaleAlpha()) && !lycanthrope.equals(coupleAlpha.getFemelleAlpha())){
+            lycanthrope.setRangDomination(RangHierarchie.values()
+                    [randomValueHierarchie.nextInt(1, RangHierarchie.values().length)]);
+            if (lycanthrope.getRangDomination() == RangHierarchie.OMEGA) ++nbLycanthropeOmega;
+        }
+        if (lycanthrope.getMeute() != null) {
+            Meute ancienneMeuteLycanthrope = lycanthrope.getMeute();
+            ancienneMeuteLycanthrope.supprimerLycanthrope(lycanthrope);
+            System.out.println("Le lycanthrope : " + lycanthrope.getNom() + " ne fait plus partie de " + ancienneMeuteLycanthrope.getNomMeute());
+        }
         lycanthropeSet.add(lycanthrope);
+        lycanthrope.setMeute(this);
     }
 
     private void ajouterCoupleAlphaMeute(CoupleAlpha coupleAlpha) {
@@ -44,8 +53,29 @@ public class Meute {
     }
 
     public void supprimerLycanthrope(Lycanthrope lycanthrope) {
+        if (lycanthrope.getRangDomination() == RangHierarchie.OMEGA) {
+            --nbLycanthropeOmega;
+        }
         lycanthropeSet.remove(lycanthrope);
         lycanthrope.setMeute(null);
+        checkNbOmega();
+    }
+
+    public void checkNbOmega() {
+        if (nbLycanthropeOmega == 0 && lycanthropeSet.size() > 2) {
+            Iterator<Lycanthrope> it = lycanthropeSet.iterator();
+            Lycanthrope l = null;
+            for(Lycanthrope tmp;it.hasNext();) {
+                tmp = it.next();
+                if (tmp.getRangDomination() == RangHierarchie.ALPHA) continue;
+                if(l == null) l = tmp;
+                else if ( !RangHierarchie.comparerHierarchie(tmp.getRangDomination(),l.getRangDomination())) l = tmp;
+            }
+            if(l != null) {
+                l.setRangDomination(RangHierarchie.OMEGA);
+                nbLycanthropeOmega += 1;
+            }
+        }
     }
 
     public String getNomMeute() {
@@ -90,15 +120,15 @@ public class Meute {
                 '}';
     }
 
-    private class CoupleAlpha {
+    public static class CoupleAlpha {
         private Lycanthrope maleAlpha;
         private Lycanthrope femelleAlpha;
 
         public CoupleAlpha(Lycanthrope maleAlpha, Lycanthrope femelleAlpha) {
-            if (maleAlpha.getRangDomination() != RangHierarchie.ALPHA.getValue())
+            if (maleAlpha.getRangDomination() != RangHierarchie.ALPHA || (maleAlpha.getSexe() != 'M' || femelleAlpha.getSexe() != 'F'))
                 throw new IllegalArgumentException("Le couple alpha ne peut avoir lieu");
             this.maleAlpha = maleAlpha;
-            this.femelleAlpha = choisirNouvelleLycanthropeAlpha();
+            this.femelleAlpha = femelleAlpha;
         }
 
         public Lycanthrope getMaleAlpha() {

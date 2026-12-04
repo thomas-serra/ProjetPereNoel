@@ -35,7 +35,7 @@ public enum RangHierarchie {
         return value;
     }
 
-    public boolean comparerHierarchie(RangHierarchie rang1,RangHierarchie rang2) {
+    public static boolean comparerHierarchie(RangHierarchie rang1,RangHierarchie rang2) {
         // renvoie vrai si rang 1 a une meilleur hierarchie que le rang 2
         return rang1.ordinal() < rang2.ordinal();
     }

@@ -1,13 +1,11 @@
 package src.personnages.creatures;
 import src.personnages.creatures.lycanthrope.Meute;
-import src.personnages.humanoides.Humanoides;
-
-import java.util.Random;
+import src.personnages.creatures.lycanthrope.RangHierarchie;
 
 public class Lycanthrope extends Creature {
     private CategoryAge categoryAge;
     private float facteurDomination;
-    private char rangDomination;
+    private RangHierarchie rangDomination;
     private int facteurImpetuosite;
     private Meute meute;
     private double chanceTransfoHumainDef = 0.3d;
@@ -21,6 +19,10 @@ public class Lycanthrope extends Creature {
         setNom(nom);
         setSexe(sexe);
         updateAgeCategory();
+    }
+
+    public Meute getMeute() {
+        return meute;
     }
 
     public void setMeute(Meute meute) {
@@ -45,7 +47,7 @@ public class Lycanthrope extends Creature {
         vivant = false;
     }
 
-    public char getRangDomination() {
+    public RangHierarchie getRangDomination() {
         return rangDomination;
     }
 
@@ -70,9 +72,15 @@ public class Lycanthrope extends Creature {
         else throw new IllegalArgumentException("humain definitif ou un humain temporaire peuvent pas se transformer en lycanthrope");
     }
 
+    public void setRangDomination(RangHierarchie rangDomination) {
+        this.rangDomination = rangDomination;
+    }
+
     public enum EtatTransformation {
         HUMAIN_TEMPORAIRE,LOUP,HUMAIN_DEFINITIF
     }
+
+
 
     public double getChanceTransfoHumainDef() {
         return chanceTransfoHumainDef;
@@ -92,6 +100,7 @@ public class Lycanthrope extends Creature {
         stringBuilder.append(", categoryAge=" + categoryAge);
         stringBuilder.append( ", facteurDomination=" + facteurDomination);
         stringBuilder.append( ", facteurImpetuosite=" + facteurImpetuosite);
+        stringBuilder.append(", rangDomination=" + (rangDomination == null ? "aucun" : rangDomination.getValue()));
         stringBuilder.append(", meute=") ;
         stringBuilder.append(meute == null ? "LoupSolitaire" : meute.getNomMeute());
         stringBuilder.append(", chanceTransfoHumainDef=" + chanceTransfoHumainDef);

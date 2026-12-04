@@ -19,8 +19,12 @@ public class Lycanthrope extends Creature {
     public Lycanthrope(String nom,char sexe , int age) {
         setAge(age);
         setNom(nom);
-        setAge(age);
+        setSexe(sexe);
         updateAgeCategory();
+    }
+
+    public void setMeute(Meute meute) {
+        this.meute = meute;
     }
 
     private void updateAgeCategory() {
@@ -39,6 +43,14 @@ public class Lycanthrope extends Creature {
 
     private void mourir() {
         vivant = false;
+    }
+
+    public char getRangDomination() {
+        return rangDomination;
+    }
+
+    public int getFacteurImpetuosite() {
+        return facteurImpetuosite;
     }
 
     public void transformationLoup() {
@@ -68,5 +80,23 @@ public class Lycanthrope extends Creature {
 
     public EtatTransformation getEtatTransformation() {
         return etatTransformation;
+    }
+
+    @Override
+    public String toString() {
+        StringBuilder stringBuilder = new StringBuilder();
+        stringBuilder.append("Lycanthrope{");
+        stringBuilder.append("nom=" + getNom());
+        stringBuilder.append(", age=" + getAge());
+        stringBuilder.append(", sexe=" + getSexe());
+        stringBuilder.append(", categoryAge=" + categoryAge);
+        stringBuilder.append( ", facteurDomination=" + facteurDomination);
+        stringBuilder.append( ", facteurImpetuosite=" + facteurImpetuosite);
+        stringBuilder.append(", meute=") ;
+        stringBuilder.append(meute == null ? "LoupSolitaire" : meute.getNomMeute());
+        stringBuilder.append(", chanceTransfoHumainDef=" + chanceTransfoHumainDef);
+        stringBuilder.append(", etatTransformation=" + etatTransformation);
+        stringBuilder.append(", vivant=" + vivant + '}');
+        return stringBuilder.toString();
     }
 }

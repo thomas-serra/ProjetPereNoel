@@ -20,7 +20,9 @@ public class Lycanthrope extends Creature {
         setSexe(sexe);
         updateAgeCategory();
     }
-
+    public boolean estVivant() {
+        return vivant;
+    }
     public Meute getMeute() {
         return meute;
     }

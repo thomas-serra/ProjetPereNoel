@@ -25,26 +25,63 @@ public class Meute {
         for(Lycanthrope l : lycanthropeSet) ajouterLycanthrope(l);
     }
 
+    public boolean estDernierLycanthropeRangETSexe(Lycanthrope lycanthrope) {
+        boolean estDernierRang = true;
+
+        for (Lycanthrope l :lycanthropeSet) {
+            if(l != lycanthrope && lycanthrope.getSexe() == l.getSexe() && lycanthrope.getRangDomination() == l.getRangDomination())
+                return false;
+        }
+        return estDernierRang;
+    }
+    public CoupleAlpha getCoupleAlpha() {
+        return coupleAlpha;
+    }
+
     public void ajouterLycanthrope(Lycanthrope lycanthrope) {
 
         if(lycanthropeSet.contains(lycanthrope)) return;
 
-        if (nbLycanthropeOmega == 0 && !lycanthrope.equals(coupleAlpha.getMaleAlpha()) && !lycanthrope.equals(coupleAlpha.getFemelleAlpha())) {
-            lycanthrope.setRangDomination(RangHierarchie.OMEGA);
-            ++nbLycanthropeOmega;
-        }
-        else if (!lycanthrope.equals(coupleAlpha.getMaleAlpha()) && !lycanthrope.equals(coupleAlpha.getFemelleAlpha())){
-            lycanthrope.setRangDomination(RangHierarchie.values()
-                    [randomValueHierarchie.nextInt(1, RangHierarchie.values().length)]);
-            if (lycanthrope.getRangDomination() == RangHierarchie.OMEGA) ++nbLycanthropeOmega;
-        }
         if (lycanthrope.getMeute() != null) {
             Meute ancienneMeuteLycanthrope = lycanthrope.getMeute();
             ancienneMeuteLycanthrope.supprimerLycanthrope(lycanthrope);
             System.out.println("Le lycanthrope : " + lycanthrope.getNom() + " ne fait plus partie de " + ancienneMeuteLycanthrope.getNomMeute());
         }
+
         lycanthropeSet.add(lycanthrope);
         lycanthrope.setMeute(this);
+
+        if (lycanthrope.equals(coupleAlpha.getMaleAlpha()) || lycanthrope.equals(coupleAlpha.getFemelleAlpha()))
+            return;
+
+        if (nbLycanthropeOmega == 0 ) {
+            passerOmega(lycanthrope);
+        }
+        else {
+            RangHierarchie lycanthropeRandomRang = RangHierarchie.values()[randomValueHierarchie.nextInt(1, RangHierarchie.values().length)];
+            if (lycanthropeRandomRang == RangHierarchie.OMEGA) passerOmega(lycanthrope);
+            else lycanthrope.setRangDomination(lycanthropeRandomRang);
+        }
+        updateRelegations();
+
+    }
+
+    public float moyenneImpetuosite() {
+        return moyenneImpetuosite(null);
+    }
+
+    public float moyenneImpetuosite(Lycanthrope lycanthropeExclu) {
+        int cpt = 0 ;
+        float moyenne = 0;
+
+        for(Lycanthrope l : lycanthropeSet) {
+            if(l == lycanthropeExclu) continue;
+            ++cpt;
+            moyenne += l.getFacteurImpetuosite();
+        }
+        if (cpt == 0) throw new RuntimeException();
+
+        return moyenne/cpt;
     }
 
     private void ajouterCoupleAlphaMeute(CoupleAlpha coupleAlpha) {
@@ -60,6 +97,11 @@ public class Meute {
         lycanthrope.setMeute(null);
         checkNbOmega();
     }
+    public void passerOmega(Lycanthrope lycanthrope) {
+        ++nbLycanthropeOmega;
+        lycanthrope.setRangDomination(RangHierarchie.OMEGA);
+        lycanthrope.setFacteurImpetuosite(randomValueHierarchie.nextFloat()*moyenneImpetuosite(lycanthrope));
+    }
 
     public void checkNbOmega() {
         if (nbLycanthropeOmega == 0 && lycanthropeSet.size() > 2) {
@@ -72,8 +114,7 @@ public class Meute {
                 else if ( !RangHierarchie.comparerHierarchie(tmp.getRangDomination(),l.getRangDomination())) l = tmp;
             }
             if(l != null) {
-                l.setRangDomination(RangHierarchie.OMEGA);
-                nbLycanthropeOmega += 1;
+                passerOmega(l);
             }
         }
     }
@@ -120,6 +161,16 @@ public class Meute {
                 '}';
     }
 
+    public void updateRelegations() {
+        boolean resteAReleguer = false;
+        do {
+            resteAReleguer = false;
+            for (Lycanthrope l : lycanthropeSet) {
+                if (l.estSousSeuilReleguation() && l.relegation())
+                    resteAReleguer = true;
+            }
+        } while (resteAReleguer);
+    }
     public static class CoupleAlpha {
         private Lycanthrope maleAlpha;
         private Lycanthrope femelleAlpha;
@@ -130,6 +181,7 @@ public class Meute {
             this.maleAlpha = maleAlpha;
             this.femelleAlpha = femelleAlpha;
         }
+
 
         public Lycanthrope getMaleAlpha() {
             return maleAlpha;

@@ -54,7 +54,7 @@ public class Meute {
         if (lycanthrope.equals(coupleAlpha.getMaleAlpha()) || lycanthrope.equals(coupleAlpha.getFemelleAlpha()))
             return;
 
-        if (nbLycanthropeOmega == 0 ) {
+        if (nbLycanthropeOmega == 0) {
             passerOmega(lycanthrope);
         }
         else {
@@ -153,6 +153,14 @@ public class Meute {
             throw new IllegalArgumentException("Il n'y a plus de femelles");
         return nouvelleFemelleAlpha;
     }
+
+    public boolean verifierBetaRestants() {
+        for(Lycanthrope l : lycanthropeSet) {
+            if(l.getRangDomination() == RangHierarchie.BETA) return true;
+        }
+        return false;
+    }
+
     @Override
     public String toString() {
         return "Meute{" +
@@ -170,6 +178,30 @@ public class Meute {
                     resteAReleguer = true;
             }
         } while (resteAReleguer);
+    }
+
+    public void ajouterUnBebe(Lycanthrope lycanthrope) {
+        if(lycanthrope.getAge() != 0)
+            throw new IllegalArgumentException("C'est pas un bebe mais un nain");
+        lycanthropeSet.add(lycanthrope);
+        lycanthrope.setMeute(this);
+        updateRelegations();
+    }
+    public void nouveauCoupleAlpha(Lycanthrope nouveauAlphaMale,Lycanthrope ancienAlphaMale) {
+
+        Lycanthrope nouvelleFemelleAlpha = choisirNouvelleLycanthropeAlpha();
+
+        if(nouvelleFemelleAlpha.getRangDomination() == RangHierarchie.OMEGA) --nbLycanthropeOmega;
+
+
+        if (this.getCoupleAlpha().getFemelleAlpha() != nouvelleFemelleAlpha) {
+            Lycanthrope ancienneFemelleAlpha = this.getCoupleAlpha().getFemelleAlpha();
+            if(ancienAlphaMale.getRangDomination() == RangHierarchie.OMEGA) ++nbLycanthropeOmega;
+            ancienneFemelleAlpha.setRangDomination(ancienAlphaMale.getRangDomination());
+            nouvelleFemelleAlpha.setRangDomination(RangHierarchie.ALPHA);
+        }
+        checkNbOmega();
+        this.coupleAlpha = new CoupleAlpha( nouveauAlphaMale,nouvelleFemelleAlpha);
     }
     public static class CoupleAlpha {
         private Lycanthrope maleAlpha;
@@ -191,6 +223,23 @@ public class Meute {
             return femelleAlpha;
         }
 
+        public void reproduction() {
+            if (maleAlpha.getMeute() == null)
+                throw new IllegalArgumentException("La reproduction ne peut pas avoir lieu");
+            boolean presenceLycanthropeBeta = maleAlpha.getMeute().verifierBetaRestants();
+            Random random = new Random();
+            int nbBebes = random.nextInt(1,8);
+            for (int i = 0 ;i < nbBebes;++i) {
+                char sexe = random.nextBoolean() ? 'F' : 'M';
+                Lycanthrope bebeLycanthrope = new Lycanthrope(getMaleAlpha().getNom() + " fils" + i,sexe,0);
+                if(!presenceLycanthropeBeta)
+                    bebeLycanthrope.setRangDomination(RangHierarchie.BETA);
+                else
+                    bebeLycanthrope.setRangDomination(RangHierarchie.GAMMA);
+                femelleAlpha.getMeute().ajouterUnBebe(bebeLycanthrope);
+            }
+
+        }
         @Override
         public String toString() {
             StringBuilder stringBuilder = new StringBuilder();

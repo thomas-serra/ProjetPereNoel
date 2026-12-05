@@ -17,8 +17,7 @@ public class Lycanthrope extends Creature {
 
     private boolean vivant = true;
 
-
-    public Lycanthrope(String nom,char sexe , int age) {
+    public Lycanthrope(String nom, char sexe , int age) {
         setAge(age);
         setNom(nom);
         setSexe(sexe);
@@ -163,7 +162,8 @@ public class Lycanthrope extends Creature {
     private boolean peutDominer(Lycanthrope lycanthrope) {
         boolean peutDominer = false;
         if (meute != null && this.facteurImpetuosite >= lycanthrope.getFacteurImpetuosite()
-                && meute.getCoupleAlpha().getFemelleAlpha() != lycanthrope ) {
+                && meute.getCoupleAlpha().getFemelleAlpha() != lycanthrope
+                    && !((this.getSexe() == 'F') && lycanthrope == meute.getCoupleAlpha().getMaleAlpha())) {
             peutDominer = true;
         }
 
@@ -173,12 +173,17 @@ public class Lycanthrope extends Creature {
         if (meute == null) return;
         if (!peutDominer(lycanthrope))
             throw new IllegalArgumentException("Echec de tentative de domination");
+
         if (this.facteurImpetuosite >= lycanthrope.getFacteurImpetuosite()) {
             lycanthrope.baisserFacteurDomination();
             this.augmenterFacteurDomination();
             echangeMeilleurRang(lycanthrope);
+            if (this.getSexe() == 'M' && lycanthrope == meute.getCoupleAlpha().getMaleAlpha()) {
+                meute.nouveauCoupleAlpha(this,lycanthrope);
+            }
             meute.updateRelegations();
         }
+
         else this.baisserFacteurDomination();
         // Todo manque lors d'un echec se rendre agressif
     }

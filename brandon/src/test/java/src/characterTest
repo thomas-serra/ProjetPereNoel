@@ -1,0 +1,284 @@
+package test.character;
+ 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import src.character.character;
+import src.character.character.Direction;
+import src.modules.food;
+ 
+import static org.junit.jupiter.api.Assertions.*;
+ 
+// Each nested class tests one characteristic, with a fresh character and a reset magic total.
+class characterTest {
+ 
+    // Minimal concrete character, only used for testing.
+    static class TestElf extends character {
+        TestElf(String name, char sex, int age) {
+            super(name, sex, age);
+        }
+ 
+        @Override
+        public String sound() {
+            return getName() + " sings a jingle";
+        }
+    }
+ 
+    // Behaves like a visiting child: its Christmas magic counts double.
+    static class TestChild extends character {
+        TestChild(String name, char sex, int age) {
+            super(name, sex, age);
+        }
+ 
+        @Override
+        public String sound() {
+            return getName() + " laughs";
+        }
+ 
+        @Override
+        protected int getMagicMultiplier() {
+            return 2;
+        }
+    }
+ 
+    private character hero;
+ 
+    @BeforeEach
+    void setUp() {
+        character.resetTotalMagic();
+        hero = new TestElf("Buddy", 'M', 30);
+    }
+ 
+    @Nested
+    class Identity {
+        @Test
+        void storesNameSexAndAge() {
+            assertEquals("Buddy", hero.getName());
+            assertEquals('M', hero.getSex());
+            assertEquals(30, hero.getAge());
+        }
+ 
+        @Test
+        void settersUpdateValues() {
+            hero.setName("Jovie");
+            hero.setSex('F');
+            hero.setAge(12);
+            assertEquals("Jovie", hero.getName());
+            assertEquals('F', hero.getSex());
+            assertEquals(12, hero.getAge());
+        }
+ 
+        @Test
+        void rejectsInvalidValues() {
+            assertThrows(IllegalArgumentException.class, () -> hero.setName(" "));
+            assertThrows(IllegalArgumentException.class, () -> hero.setSex('X'));
+            assertThrows(IllegalArgumentException.class, () -> hero.setAge(-1));
+        }
+    }
+ 
+    @Nested
+    class Sound {
+        @Test
+        void usesTheSubclassSound() {
+            assertTrue(hero.sound().contains("Buddy"));
+        }
+ 
+        @Test
+        void differsBetweenKindsOfCharacters() {
+            character child = new TestChild("Buddy", 'M', 8);
+            assertNotEquals(hero.sound(), child.sound());
+        }
+    }
+ 
+    @Nested
+    class Hunger {
+        @Test
+        void startsFull() {
+            assertEquals(character.MAX_LEVEL, hero.getHungerLevel());
+            assertFalse(hero.isHungry());
+        }
+ 
+        @Test
+        void decreasesWithActivity() {
+            assertTrue(hero.doActivity(false));
+            assertEquals(character.MAX_LEVEL - character.ACTION_COST, hero.getHungerLevel());
+        }
+ 
+        @Test
+        void hungryCharacterStopsActivityUntilItEats() {
+            while (!hero.isHungry()) {
+                hero.sleep();
+                hero.rest();     // keep tiredness under control
+                hero.wakeUp();
+                hero.doActivity(false);
+            }
+            assertTrue(hero.isHungry());
+            assertFalse(hero.canAct());
+            assertFalse(hero.doActivity(false));
+            assertFalse(hero.move(Direction.UP));
+ 
+            assertTrue(hero.eat(new food("cookie", 50)));
+            assertFalse(hero.isHungry());
+            assertTrue(hero.doActivity(false));
+        }
+ 
+        @Test
+        void eatingRestoresHungerWithoutExceedingMax() {
+            hero.doActivity(false);
+            hero.eat(new food("cookie", 1000));
+            assertEquals(character.MAX_LEVEL, hero.getHungerLevel());
+        }
+ 
+        @Test
+        void cannotEatWhileSleeping() {
+            hero.doActivity(false);
+            int before = hero.getHungerLevel();
+            hero.sleep();
+            assertFalse(hero.eat(new food("cookie", 10)));
+            assertEquals(before, hero.getHungerLevel());
+        }
+    }
+ 
+    @Nested
+    class Tiredness {
+        @Test
+        void startsRested() {
+            assertEquals(character.MAX_LEVEL, hero.getTiredLevel());
+            assertFalse(hero.isTired());
+        }
+ 
+        @Test
+        void decreasesWithMovement() {
+            hero.move(Direction.UP);
+            assertEquals(character.MAX_LEVEL - character.ACTION_COST, hero.getTiredLevel());
+        }
+ 
+        @Test
+        void tiredCharacterStopsActivityUntilItRests() {
+            while (!hero.isTired()) {
+                hero.eat(new food("feast", character.MAX_LEVEL)); // keep hunger under control
+                hero.doActivity(false);
+            }
+            assertTrue(hero.isTired());
+            assertFalse(hero.move(Direction.UP));
+ 
+            hero.sleep();
+            hero.rest();
+            hero.wakeUp();
+            assertFalse(hero.isTired());
+            assertTrue(hero.move(Direction.UP));
+        }
+ 
+        @Test
+        void restRestoresEnergyOnlyWhileSleeping() {
+            hero.doActivity(false);
+            assertFalse(hero.rest());
+            hero.sleep();
+            assertTrue(hero.rest());
+            assertEquals(character.MAX_LEVEL, hero.getTiredLevel());
+        }
+ 
+        @Test
+        void cannotActWhileSleeping() {
+            hero.sleep();
+            assertTrue(hero.isSleeping());
+            assertFalse(hero.doActivity(false));
+            hero.wakeUp();
+            assertFalse(hero.isSleeping());
+            assertTrue(hero.doActivity(false));
+        }
+    }
+ 
+    @Nested
+    class Movement {
+        @Test
+        void startsAtOrigin() {
+            assertEquals(0, hero.getX());
+            assertEquals(0, hero.getY());
+        }
+ 
+        @Test
+        void movesInEachDirection() {
+            hero.move(Direction.RIGHT);
+            assertEquals(1, hero.getX());
+            hero.move(Direction.LEFT);
+            assertEquals(0, hero.getX());
+            hero.move(Direction.UP);
+            assertEquals(1, hero.getY());
+            hero.move(Direction.DOWN);
+            assertEquals(0, hero.getY());
+        }
+ 
+        @Test
+        void cannotMoveWhileSleeping() {
+            hero.sleep();
+            assertFalse(hero.move(Direction.UP));
+            assertEquals(0, hero.getY());
+        }
+    }
+ 
+    @Nested
+    class Eating {
+        @Test
+        void addsNutritionalValue() {
+            hero.doActivity(false);
+            hero.doActivity(false); // hunger = 90
+            hero.eat(new food("apple", 4));
+            assertEquals(94, hero.getHungerLevel());
+        }
+    }
+ 
+    @Nested
+    class ChristmasMagic {
+        @Test
+        void startsWithInitialTotal() {
+            assertEquals(character.INITIAL_TOTAL_MAGIC, character.getTotalMagic());
+            assertFalse(character.isGameLost());
+        }
+ 
+        @Test
+        void increaseAndDecreaseUpdateIndicatorAndTotal() {
+            hero.increaseMagic();
+            assertEquals(1, hero.getMagicIndicator());
+            assertEquals(character.INITIAL_TOTAL_MAGIC + 1, character.getTotalMagic());
+            hero.decreaseMagic();
+            assertEquals(0, hero.getMagicIndicator());
+            assertEquals(character.INITIAL_TOTAL_MAGIC, character.getTotalMagic());
+        }
+ 
+        @Test
+        void ownActivityGivesMagic() {
+            hero.doActivity(true);
+            assertEquals(character.INITIAL_TOTAL_MAGIC + character.OWN_ACTIVITY_MAGIC_GAIN,
+                    character.getTotalMagic());
+        }
+ 
+        @Test
+        void otherActivityGivesNoMagic() {
+            hero.doActivity(false);
+            assertEquals(character.INITIAL_TOTAL_MAGIC, character.getTotalMagic());
+        }
+ 
+        @Test
+        void magicCountsDoubleForCharactersWithMultiplierTwo() {
+            character child = new TestChild("Tim", 'M', 8);
+            child.doActivity(true);
+            assertEquals(character.INITIAL_TOTAL_MAGIC + 2 * character.OWN_ACTIVITY_MAGIC_GAIN,
+                    character.getTotalMagic());
+        }
+ 
+        @Test
+        void gameIsLostWhenTotalReachesZero() {
+            character.setTotalMagic(0);
+            assertTrue(character.isGameLost());
+        }
+ 
+        @Test
+        void totalNeverGoesBelowZero() {
+            hero.setMagicIndicator(-50);
+            assertEquals(0, character.getTotalMagic());
+            assertTrue(character.isGameLost());
+        }
+    }
+}
+ 

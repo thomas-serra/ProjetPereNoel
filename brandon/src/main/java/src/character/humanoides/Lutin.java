@@ -7,6 +7,10 @@ import src.personnages.actions.Travailler;
 public final class Lutin extends Humanoides implements SeDivertir, Travailler,EtreFantastique {
     private boolean farceur = false;
 
+    public Lutin(String nom, Sexe sexe, int age) {
+        super(nom, sexe, age);
+    }
+
     public void seDivertir() {
         // Todo
         //augmenter sa magie

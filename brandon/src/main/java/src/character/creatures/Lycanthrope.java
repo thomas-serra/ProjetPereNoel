@@ -17,7 +17,7 @@ public class Lycanthrope extends Creature {
 
     private boolean vivant = true;
 
-    public Lycanthrope(String nom, char sexe , int age) {
+    public Lycanthrope(String nom, Sexe sexe , int age) {
         setAge(age);
         setNom(nom);
         setSexe(sexe);
@@ -163,7 +163,7 @@ public class Lycanthrope extends Creature {
         boolean peutDominer = false;
         if (meute != null && this.facteurImpetuosite >= lycanthrope.getFacteurImpetuosite()
                 && meute.getCoupleAlpha().getFemelleAlpha() != lycanthrope
-                    && !((this.getSexe() == 'F') && lycanthrope == meute.getCoupleAlpha().getMaleAlpha())) {
+                    && !((this.getSexe() == FEMALE) && lycanthrope == meute.getCoupleAlpha().getMaleAlpha())) {
             peutDominer = true;
         }
 
@@ -178,7 +178,7 @@ public class Lycanthrope extends Creature {
             lycanthrope.baisserFacteurDomination();
             this.augmenterFacteurDomination();
             echangeMeilleurRang(lycanthrope);
-            if (this.getSexe() == 'M' && lycanthrope == meute.getCoupleAlpha().getMaleAlpha()) {
+            if (this.getSexe() == MALE && lycanthrope == meute.getCoupleAlpha().getMaleAlpha()) {
                 meute.nouveauCoupleAlpha(this,lycanthrope);
             }
             meute.updateRelegations();

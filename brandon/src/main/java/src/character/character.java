@@ -2,9 +2,9 @@ package src.character;
 
 import src.modules.food;
 
-public  class charcter {
+public  class Character {
     private String name;
-    private char sex;
+    private Sex sex;
     private int age;
     private boolean hungerIndicator;
     private boolean tiredIndicator;
@@ -12,6 +12,12 @@ public  class charcter {
     private int tiredLevel = 100;
     public static int totalMagic = 10;
     private int magicIndicator;
+
+    public Character(String name, Sex sex, int age) {
+        this.name = name;
+        this.sex = sex;
+        this.age = age;
+    }
 
     public void setName(String name) {
         this.name = name;
@@ -29,11 +35,11 @@ public  class charcter {
         this.age = age;
     }
 
-    public char getSex() {
+    public Sex getSex() {
         return sex;
     }
 
-    public void setSex(char sex) {
+    public void setSex(Sex sex) {
         this.sex = sex;
     }
 
@@ -42,7 +48,7 @@ public  class charcter {
     }
 
     public static void setTotalMagic(int totalMagic) {
-        charachter.totalMagic = totalMagic;
+        Character.totalMagic = totalMagic;
     }
 
     public void sound() {
@@ -119,31 +125,36 @@ public  class charcter {
     }
 
     public void decreaseMagicIndicator() {
-        setMagicIndicator(this.MagicIndicator - 1);
+        setMagicIndicator(this.magicIndicator - 1);
     }
 
-    public void setIndicateurMagie(int magie) {
-        magieTotale -= this.indicateurMagie;
-        this.indicateurMagie = magie;
-        magieTotale += this.indicateurMagie;
+    public void setMagicIndicator(int magic) {
+        totalMagic -= this.magicIndicator;
+        this.magicIndicator = magic;
+        totalMagic += this.magicIndicator;
     }
 
 
-    public void manger(Nourriture aliment) {
+    public void eat(food food) {
 
-        this.niveauFaim = aliment.getValeurNutritive();
+        this.hungerLevel = food.getValeurNutritive();
     }
 
     @Override
     public String toString() {
         return "Personnage{" +
-                "nom='" + nom + '\'' +
-                ", sexe=" + sexe +
+                "nom='" + name + '\'' +
+                ", sexe=" + sex +
                 ", age=" + age +
-                ", indicateurFaim=" + indicateurFaim +
-                ", indicateurFatigue=" + indicateurFatigue +
-                ", niveauFaim=" + niveauFaim +
-                ", indicateurMagie=" + indicateurMagie +
+                ", indicateurFaim=" + hungerIndicator +
+                ", indicateurFatigue=" + tiredIndicator +
+                ", niveauFaim=" + hungerLevel +
+                ", indicateurMagie=" + magicIndicator +
                 '}';
+    }
+
+    public static enum Sex {
+        MALE,
+        FEMALE;
     }
 }

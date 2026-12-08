@@ -4,18 +4,18 @@ import src.personnages.humanoides.Humanoides;
 import java.util.Iterator;
 import java.util.List;
 
-public class Chalet<TypeHumanoide extends Humanoides> extends Batiment{
+public class Chalet extends Batiment{
 
-    private final Class<TypeHumanoide> dortoirDestinee;
+    Personnage.Sexe accueilleSexe
 
-    public Chalet(float superficie, int capaciteAccueil,Class<TypeHumanoide> typeHumanoide) {
+    public Chalet(float superficie, int capaciteAccueil, Personnage.Sexe sexe) {
         super(superficie, capaciteAccueil);
-        this.dortoirDestinee = typeHumanoide;
+        this.accueilleSexe = sexe;
     }
 
 
     public void accueillirPersonnage(TypeHumanoide p) {
-        if (dortoirDestinee.isInstance(p)) super.accueillirPersonnage(p);
+        if (p instanceof Humanoides && p.getSexe() == this.accueilleSexe) super.accueillirPersonnage(p);
         else throw new IllegalArgumentException("Ce Personnage essaie d'acceder a un dortoir qui lui est interdit");
     }
 

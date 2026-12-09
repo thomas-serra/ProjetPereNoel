@@ -3,6 +3,7 @@ package src.buildings;
 import src.Observable;
 import src.characters.Character;
 import src.events.Event;
+import src.village.Place;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,7 @@ public class Building extends Observable<Event> {
     private List<Character> lstCharacters = new ArrayList<>();
     private static final float MAXIMUM_CLEANLINESS_LEVEL = 100;
     private boolean closed = false;
+    private Place place;
 
     public Building(float surface, int capacity) {
         this.surface = surface;
@@ -131,6 +133,14 @@ public class Building extends Observable<Event> {
 
     public List<Character> getLstCharacters() {
         return this.lstCharacters;
+    }
+
+    public Place getPlace() {
+        return place;
+    }
+
+    public void setPlace(Place place) {
+        this.place = place;
     }
 
     private static enum Cleanliness {

@@ -16,6 +16,7 @@ public class Werewolf extends Creature {
     private TransformationState transformationState = TransformationState.WOLF;
 
     private boolean alive = true;
+    private boolean inMatingSeason = false;
 
     public Werewolf(String name, Sex sex , int age) {
         super(name, sex, age);
@@ -27,6 +28,12 @@ public class Werewolf extends Creature {
     }
     public boolean isAlive() {
         return alive;
+    }
+    public boolean isInMatingSeason() {
+        return inMatingSeason || (pack != null && pack.isMatingSeason());
+    }
+    public void setInMatingSeason(boolean inMatingSeason) {
+        this.inMatingSeason = inMatingSeason;
     }
     public Pack getPack() {
         return pack;

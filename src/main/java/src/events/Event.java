@@ -1,5 +1,5 @@
 /*
-package src.evenements;
+package src.events;
 
 import src.Observable;
 

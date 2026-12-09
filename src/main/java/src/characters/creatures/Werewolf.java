@@ -18,9 +18,7 @@ public class Werewolf extends Creature {
     private boolean alive = true;
 
     public Werewolf(String name, Sex sex , int age) {
-        setNom(name);
-        setSex(sex);
-        setAge(age);
+        super(name, sex, age);
         updateAgeCategory();
         affectImpulsiveness();
     }
@@ -63,7 +61,7 @@ public class Werewolf extends Creature {
     public void wolfTransformation() {
         if (transformationState != TransformationState.WOLF && transformationState!= TransformationState.DEFINITIVE_HUMAN)
             transformationState = TransformationState.WOLF;
-        else throw new IllegalArgumentException("Un werewolf ou un humain definitif peuvent pas se transformer en werewolf");
+        else throw new IllegalArgumentException("A werewolf or a definitive human cannot turn into a werewolf");
     }
 
     public void humanTransformation(double probability) {
@@ -76,7 +74,7 @@ public class Werewolf extends Creature {
                 setPack(null);
             }
         }
-        else throw new IllegalArgumentException("humain definitif ou un humain temporaire peuvent pas se transformer en werewolf");
+        else throw new IllegalArgumentException("A definitive human or a temporary human cannot turn into a human");
     }
 
     public void setDominationRank(HierarchyRank dominationRank) {
@@ -100,7 +98,7 @@ public class Werewolf extends Creature {
     }
 
     public void tradeBestRank(Werewolf w) {
-        if(!HierarchyRank.comparerHierarchie(this.dominationRank,w.getDominationRank())) {
+        if(!HierarchyRank.compareHierarchy(this.dominationRank,w.getDominationRank())) {
             HierarchyRank tmp = this.dominationRank;
             this.dominationRank = w.getDominationRank();
             w.setDominationRank(tmp);
@@ -132,7 +130,7 @@ public class Werewolf extends Creature {
         stringBuilder.append(", categoryAge=" + categoryAge);
         stringBuilder.append( ", dominanceFactor=" + dominanceFactor);
         stringBuilder.append( ", impulseFactor=" + impulseFactor);
-        stringBuilder.append(", dominationRank=" + (dominationRank == null ? "aucun" : dominationRank.getValue()));
+        stringBuilder.append(", dominationRank=" + (dominationRank == null ? "none" : dominationRank.getValue()));
         stringBuilder.append(", pack=") ;
         stringBuilder.append(pack == null ? "loneWolf" : pack.getPackName());
         stringBuilder.append(", humanTransformationChance=" + humanTransformationChance);
@@ -162,8 +160,8 @@ public class Werewolf extends Creature {
     private boolean canDominate(Werewolf werewolf) {
         boolean canDominate = false;
         if (pack != null && this.impulseFactor >= werewolf.getFactorImpetuousness()
-                && pack.getCoupleAlpha().getFemaleAlpha() != werewolf
-                    && !((this.getSex() == FEMALE) && werewolf == pack.getCoupleAlpha().getMaleAlpha())) {
+                && pack.getAlphaCouple().getFemaleAlpha() != werewolf
+                    && !((this.getSex() == Sex.FEMALE) && werewolf == pack.getAlphaCouple().getMaleAlpha())) {
             canDominate = true;
         }
 
@@ -172,19 +170,19 @@ public class Werewolf extends Creature {
     public void attemptDomination(Werewolf werewolf) {
         if (pack == null) return;
         if (!canDominate(werewolf))
-            throw new IllegalArgumentException("Echec de tentative de domination");
+            throw new IllegalArgumentException("Domination attempt failed");
 
         if (this.impulseFactor >= werewolf.getFactorImpetuousness()) {
             werewolf.decreaseDominanceFactor();
             this.increaseDominanceFactor();
             tradeBestRank(werewolf);
-            if (this.getSex() == MALE && werewolf == pack.getCoupleAlpha().getMaleAlpha()) {
+            if (this.getSex() == Sex.MALE && werewolf == pack.getAlphaCouple().getMaleAlpha()) {
                 pack.newAlphaCouple(this,werewolf);
             }
             pack.updateRelegations();
         }
 
         else this.decreaseDominanceFactor();
-        // Todo manque lors d'un echec se rendre agressif
+        // TODO: become aggressive after a failed attempt
     }
 }

@@ -12,8 +12,8 @@ public final class LivingSnowman extends Creature implements FantasticBeing {
 
     @Override
     public void doFantasticThings() {
-        // Todo
-        //augmenter sa magie
+        // TODO
+        // increase its magic
         increaseMagicLevel();
     }
 

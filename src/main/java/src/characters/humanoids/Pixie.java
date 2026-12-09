@@ -12,22 +12,22 @@ public final class Pixie extends Humanoids implements FantasticBeing, HaveFun, W
     }
 
     public void toHaveFun() {
-        // Todo
-        //augmenter sa magie
+        // TODO
+        // increase its magic
         increaseMagicLevel();
     }
 
     @Override
     public void toWork() {
-        // Todo
-        //augmenter sa magie
+        // TODO
+        // increase its magic
         increaseMagicLevel();
     }
 
     @Override
     public void doFantasticThings() {
-        // Todo
-        //augmenter sa magie
+        // TODO
+        // increase its magic
         increaseMagicLevel();
     }
 
@@ -35,13 +35,13 @@ public final class Pixie extends Humanoids implements FantasticBeing, HaveFun, W
         this.prankster = !prankster;
     }
 
-    private static enum Farce {
+    private static enum Prank {
         MAGIC_MILK,SOUP_DOWN,TOILET_PAPER_ROLLS,RESTLESS_EYES,ZIPLINE
     }
 
-    public void makeAFarce(Farce farce) {
+    public void makeAPrank(Prank prank) {
         if(prankster) {
-            System.out.println("Le lutin a effectué la farce suivante : " + farce);
+            System.out.println("The pixie played the following prank: " + prank);
         }
     }
 }

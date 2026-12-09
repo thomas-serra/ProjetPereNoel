@@ -36,7 +36,7 @@ public enum HierarchyRank {
     }
 
     public static boolean compareHierarchy(HierarchyRank rank1, HierarchyRank rank2) {
-        // renvoie vrai si rang 1 a une meilleur hierarchie que le rang 2
+        // returns true if rank1 is higher in the hierarchy than rank2
         return rank1.ordinal() < rank2.ordinal();
     }
 }

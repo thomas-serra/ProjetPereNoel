@@ -1,7 +1,7 @@
 package src.modules;
 
 public class Food {
-    // ceci n'est pas de la bouffe
+    // this is not junk food
     private int nutritiveValue;
     public Food(int nutritiveValue) {
         this.nutritiveValue = nutritiveValue;

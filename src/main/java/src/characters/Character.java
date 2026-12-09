@@ -12,6 +12,8 @@ public  class Character {
     private int tiredLevel = 100;
     public static int totalMagic = 10;
     private int magicIndicator;
+    private boolean moving;
+    private boolean active;
 
     public Character(String name, Sex sex, int age) {
         this.name = name;
@@ -54,52 +56,31 @@ public  class Character {
     public void sound() {
 
     }
-    public void moove() {
-        int getNextKey() {
-            try {
-                synchronized (keys) {
-                    while (keys.isEmpty()) {
-                        keys.wait();
-                    }
-                    return keys.poll();
-                }
-            }
-            catch (final InterruptedException e){
-                return KeyEvent.VK_ESCAPE;
-            }
-        }
-        int key = getNextKey();
-       else if(key = VK_RIGHT) {
-            player.setLocation(player.getX() + 1 ,player.getY());
-            player.setRotation(0);
-        }
-        else if(key = VK_LEFT) {
-            player.setLocation(player.getX() - 1 ,player.getY());
-            player.setRotation(0);
-        }
-        else if(key = VK_UP) {
-            player.setLocation(player.getX() ,player.getY() + 1);
-            player.setRotation(0);
-        }
-        else(key = VK_DOWN) {
-            player.setLocation(player.getX() ,player.getY() - 1);
-            player.setRotation(0);
-        }
+    public void move() {
+        // TODO: implement the actual movement (position, direction...)
+        this.moving = true;
     }
+
+    public void stop() {
+        this.moving = false;
+    }
+
+    public boolean isMoving() {
+        return moving;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
     public void setTiredIndicator(){
-        if (moove || activity = true){
+        if (moving || active){
             this.tiredLevel -= 5;
-        }
-        else {
-            this.tiredLevel = this.tiredLevel
         }
     }
     public void setHungerIndicator(){
-        if (moove || activity = true){
+        if (moving || active){
             hungerLevel -= 5;
-        }
-        else {
-            hungerLevel = hungerLevel
         }
     }
     /*    public void restore() {
@@ -107,13 +88,11 @@ public  class Character {
     } */
 
     public void activity(boolean activity) {
+        this.active = activity;
         if(activity) {
             totalMagic += 5;
         }
-        else {
-            totalMagic = totalMagic
-            //repos
-        }
+        // otherwise: resting
     }
 
     public int getMagicIndicator() {
@@ -135,21 +114,21 @@ public  class Character {
     }
 
 
-    public void eat(food food) {
+    public void eat(Food food) {
 
-        this.hungerLevel = food.getValeurNutritive();
+        this.hungerLevel = food.getNutritiveValue();
     }
 
     @Override
     public String toString() {
-        return "Personnage{" +
-                "nom='" + name + '\'' +
-                ", sexe=" + sex +
+        return "Character{" +
+                "name='" + name + '\'' +
+                ", sex=" + sex +
                 ", age=" + age +
-                ", indicateurFaim=" + hungerIndicator +
-                ", indicateurFatigue=" + tiredIndicator +
-                ", niveauFaim=" + hungerLevel +
-                ", indicateurMagie=" + magicIndicator +
+                ", hungerIndicator=" + hungerIndicator +
+                ", tiredIndicator=" + tiredIndicator +
+                ", hungerLevel=" + hungerLevel +
+                ", magicIndicator=" + magicIndicator +
                 '}';
     }
 

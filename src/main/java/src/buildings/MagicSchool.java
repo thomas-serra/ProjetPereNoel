@@ -5,5 +5,5 @@ public class MagicSchool extends Building{
         super(surface, capacity);
     }
 
-    //Todo implemeenter observateur pour qu'ils puissent être fantastique
+    // TODO: implement an observer so that they can become fantastic
 }

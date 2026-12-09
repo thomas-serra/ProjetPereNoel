@@ -15,7 +15,7 @@ public class PostOffice extends Building{
     public void welcomeCharacter(Character c) {
 
         if (c instanceof Creature)
-            throw new IllegalArgumentException("Les creatures sont interdits d'acceder au bureau de poste");
+            throw new IllegalArgumentException("Creatures are not allowed to enter the post office");
         super.welcomeCharacter(c);
     }
 

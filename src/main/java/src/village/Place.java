@@ -1,6 +1,8 @@
 package src.village;
 
 import src.buildings.Building;
+import src.characters.creatures.werewolfs.Colony;
+import src.characters.creatures.werewolfs.Pack;
 import src.events.Event;
 
 import java.util.ArrayList;
@@ -8,14 +10,15 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * A place ("lieu") inside a {@link Zone}, identified by a name and able to hold
- * up to a fixed capacity of {@link Building}s.
+ * A place ("lieu") inside a {@link Zone}, identified by a name, able to hold
+ * up to a fixed capacity of {@link Building}s, and at most one werewolf {@link Pack}.
  */
 public class Place {
     private String name;
     private final int buildingCapacity;
     private final List<Building> buildings = new ArrayList<>();
     private Zone zone;
+    private Pack pack;
 
     public Place(String name, int buildingCapacity) {
         setName(name);
@@ -83,6 +86,63 @@ public class Place {
         }
     }
 
+    public Pack getPack() {
+        return pack;
+    }
+
+    public boolean hasPack() {
+        return pack != null;
+    }
+
+    /**
+     * Places a werewolf {@link Pack} in this place.
+     * A place can contain at most one pack, a pack can only be in one place at a time,
+     * and all packs in the same {@link Zone} must belong to the same {@link Colony}.
+     *
+     * @param pack the pack to place here
+     */
+    public void addPack(Pack pack) {
+        if (pack == null) {
+            throw new IllegalArgumentException("Pack cannot be null");
+        }
+        if (this.pack != null) {
+            throw new IllegalArgumentException("There is already a pack in this place");
+        }
+        if (pack.getPlace() != null) {
+            throw new IllegalArgumentException("This pack is already in another place");
+        }
+        Colony existingZoneColony = zone != null ? zone.getColony() : null;
+        if (existingZoneColony != null && pack.getColony() != null && pack.getColony() != existingZoneColony) {
+            throw new IllegalArgumentException("A pack from another colony cannot be in the same zone");
+        }
+
+        this.pack = pack;
+        pack.setPlace(this);
+
+        if (zone != null) {
+            if (existingZoneColony != null && pack.getColony() == null) {
+                existingZoneColony.addPack(pack);
+            } else if (existingZoneColony == null && pack.getColony() != null) {
+                for (Pack otherPack : zone.getPacks()) {
+                    if (otherPack.getColony() == null) {
+                        pack.getColony().addPack(otherPack);
+                    }
+                }
+            }
+        }
+    }
+
+    public void removePack() {
+        if (this.pack == null) {
+            throw new IllegalStateException("There is no pack in this place");
+        }
+        Pack removed = this.pack;
+        this.pack = null;
+        if (removed.getPlace() == this) {
+            removed.leavePlace();
+        }
+    }
+
     /**
      * Announces an event to all buildings contained in this place.
      *
@@ -111,6 +171,7 @@ public class Place {
                 "name='" + name + '\'' +
                 ", buildingCapacity=" + buildingCapacity +
                 ", nbBuildings=" + buildings.size() +
+                ", pack=" + (pack == null ? "none" : pack.getPackName()) +
                 '}';
     }
 }

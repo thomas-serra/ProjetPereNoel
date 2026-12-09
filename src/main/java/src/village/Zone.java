@@ -1,5 +1,7 @@
 package src.village;
 
+import src.characters.creatures.werewolfs.Colony;
+import src.characters.creatures.werewolfs.Pack;
 import src.events.Event;
 
 import java.util.ArrayList;
@@ -8,6 +10,7 @@ import java.util.List;
 
 /**
  * A geographical zone identified by a name and containing {@link Place}s.
+ * All werewolf {@link Pack}s located across the places of a zone belong to the same {@link Colony}.
  */
 public class Zone {
     private String name;
@@ -50,6 +53,33 @@ public class Zone {
         return places.contains(place);
     }
 
+    /**
+     * Returns all werewolf {@link Pack}s currently occupying places in this zone.
+     */
+    public List<Pack> getPacks() {
+        List<Pack> zonePacks = new ArrayList<>();
+        for (Place place : places) {
+            if (place.getPack() != null) {
+                zonePacks.add(place.getPack());
+            }
+        }
+        return Collections.unmodifiableList(zonePacks);
+    }
+
+    /**
+     * Returns the {@link Colony} to which the packs in this zone belong,
+     * or {@code null} if no colonized pack is present in this zone.
+     */
+    public Colony getColony() {
+        for (Place place : places) {
+            Pack placePack = place.getPack();
+            if (placePack != null && placePack.getColony() != null) {
+                return placePack.getColony();
+            }
+        }
+        return null;
+    }
+
     public void addPlace(Place place) {
         if (place == null) {
             throw new IllegalArgumentException("Place cannot be null");
@@ -60,8 +90,28 @@ public class Zone {
         if (place.getZone() != null) {
             throw new IllegalArgumentException("This place already belongs to another zone");
         }
+
+        Pack incomingPack = place.getPack();
+        Colony existingZoneColony = getColony();
+        if (incomingPack != null && existingZoneColony != null
+                && incomingPack.getColony() != null && incomingPack.getColony() != existingZoneColony) {
+            throw new IllegalArgumentException("A pack from another colony cannot be in the same zone");
+        }
+
         places.add(place);
         place.setZone(this);
+
+        if (incomingPack != null) {
+            if (existingZoneColony != null && incomingPack.getColony() == null) {
+                existingZoneColony.addPack(incomingPack);
+            } else if (existingZoneColony == null && incomingPack.getColony() != null) {
+                for (Pack otherPack : getPacks()) {
+                    if (otherPack.getColony() == null) {
+                        incomingPack.getColony().addPack(otherPack);
+                    }
+                }
+            }
+        }
     }
 
     public void removePlace(Place place) {

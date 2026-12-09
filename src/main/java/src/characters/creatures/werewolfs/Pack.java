@@ -3,6 +3,7 @@ package src.characters.creatures.werewolfs;
 import src.characters.Character.Sex;
 import src.characters.creatures.Werewolf;
 import src.events.MatingSeason;
+import src.village.Place;
 
 import java.util.HashSet;
 import java.util.Iterator;
@@ -16,6 +17,8 @@ public class Pack {
     private int nbWerewolfOmega;
     private Random randomValueHierarchy = new Random();
     private boolean matingSeason = false;
+    private Colony colony;
+    private Place place;
 
     public Pack(String packName, AlphaCouple alphaCouple) {
         this.packName = packName;
@@ -26,6 +29,62 @@ public class Pack {
     public Pack(String packName, AlphaCouple alphaCouple, Set<Werewolf> werewolfSet) {
         this(packName, alphaCouple);
         for(Werewolf w : werewolfSet) addWerewolf(w);
+    }
+
+    public Colony getColony() {
+        return colony;
+    }
+
+    void assignColonyInternal(Colony colony) {
+        this.colony = colony;
+    }
+
+    public Place getPlace() {
+        return place;
+    }
+
+    public void setPlace(Place place) {
+        if (place == null) {
+            throw new IllegalArgumentException("Place cannot be null");
+        }
+        if (place.getPack() == this) {
+            this.place = place;
+            return;
+        }
+        place.addPack(this);
+    }
+
+    public void leavePlace() {
+        if (this.place == null) {
+            throw new IllegalStateException("This pack is not in any place");
+        }
+        Place previous = this.place;
+        this.place = null;
+        if (previous.getPack() == this) {
+            previous.removePack();
+        }
+    }
+
+    public void moveToPlace(Place destination) {
+        if (destination == null) {
+            throw new IllegalArgumentException("Destination place cannot be null");
+        }
+        if (destination == this.place) {
+            return;
+        }
+        if (destination.hasPack()) {
+            throw new IllegalArgumentException("There is already a pack in this place");
+        }
+        if (destination.getZone() != null) {
+            Colony destinationColony = destination.getZone().getColony();
+            if (destinationColony != null && this.colony != null && this.colony != destinationColony) {
+                throw new IllegalArgumentException("A pack from another colony cannot be in the same zone");
+            }
+        }
+        if (this.place != null) {
+            leavePlace();
+        }
+        destination.addPack(this);
     }
 
     public boolean isMatingSeason() {

@@ -9,15 +9,11 @@ public class VisitingChild extends Humanoids implements HaveFun {
 
     @Override
     public void toHaveFun() {
-        // TODO
-        // increase its magic x 2
         increaseMagicLevel();
     }
 
     @Override
     public void increaseMagicLevel() {
-        super.setMagicIndicator(getMagicIndicator()*2);
+        super.setMagicIndicator(getMagicIndicator() + 2);
     }
-
 }
-

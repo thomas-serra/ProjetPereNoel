@@ -9,8 +9,7 @@ public final class ChristmasFairy extends Humanoids implements Work {
 
     @Override
     public void toWork() {
-        // TODO
-        // increase its magic
+        setWorking(true);
         increaseMagicLevel();
     }
 }

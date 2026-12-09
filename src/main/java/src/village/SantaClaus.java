@@ -20,7 +20,7 @@ public final class SantaClaus {
     }
 
     public void requestMaintenance(Building building) {
-        building.entertainingBuilding();
+        building.maintainBuilding();
     }
 
     public void transferCharacter(Character character, Building origin, Building destination) {
@@ -28,7 +28,8 @@ public final class SantaClaus {
             throw new IllegalArgumentException("This character cannot be transferred");
         }
         destination.welcomeCharacter(character);
-        origin.getLstCharacters().remove(character);
-        origin.updateNbCharacters();
+        if (origin.getLstCharacters().contains(character)) {
+            origin.removeCharacter(character);
+        }
     }
 }

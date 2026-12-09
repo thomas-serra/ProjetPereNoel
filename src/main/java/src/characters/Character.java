@@ -1,8 +1,16 @@
 package src.characters;
 
+import src.Observable;
+import src.Observer;
+import src.buildings.Building;
+import src.events.Event;
 import src.modules.Food;
 
-public  class Character {
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public class Character implements Observer<Event> {
     private String name;
     private Sex sex;
     private int age;
@@ -14,6 +22,8 @@ public  class Character {
     private int magicIndicator;
     private boolean moving;
     private boolean active;
+    private Building currentBuilding;
+    private final List<Event> receivedEvents = new ArrayList<>();
 
     public Character(String name, Sex sex, int age) {
         this.name = name;
@@ -120,7 +130,7 @@ public  class Character {
         }
         else {
             totalMagic = totalMagic;
-            //repos
+            // resting
         }
     }
 
@@ -142,10 +152,47 @@ public  class Character {
         totalMagic += this.magicIndicator;
     }
 
-
     public void eat(Food food) {
-
         this.hungerLevel = food.getNutritiveValue();
+    }
+
+    public void enterBuilding(Building building) {
+        if (building == null) {
+            throw new IllegalArgumentException("Building cannot be null");
+        }
+        building.welcomeCharacter(this);
+    }
+
+    public void leaveBuilding() {
+        if (currentBuilding == null) {
+            throw new IllegalStateException("This character is not in any building");
+        }
+        currentBuilding.removeCharacter(this);
+    }
+
+    public Building getCurrentBuilding() {
+        return currentBuilding;
+    }
+
+    public void setCurrentBuilding(Building currentBuilding) {
+        this.currentBuilding = currentBuilding;
+    }
+
+    @Override
+    public void update(Observable<Event> source, Event event) {
+        if (event != null) {
+            receivedEvents.add(event);
+            System.out.println(name + " has been informed by " + source.getClass().getSimpleName() + ": " + event);
+            event.onPerceivedBy(this);
+        }
+    }
+
+    public List<Event> getReceivedEvents() {
+        return Collections.unmodifiableList(receivedEvents);
+    }
+
+    public Event getLastReceivedEvent() {
+        return receivedEvents.isEmpty() ? null : receivedEvents.get(receivedEvents.size() - 1);
     }
 
     @Override

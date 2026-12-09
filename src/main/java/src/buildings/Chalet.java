@@ -14,8 +14,9 @@ public class Chalet extends Building{
         this.welcomeSex = sex;
     }
 
-    public void welcomeCharacter(Humanoids h) {
-        if (h instanceof Humanoids && h.getSex() == this.welcomeSex) super.welcomeCharacter(h);
+    @Override
+    public void welcomeCharacter(Character c) {
+        if (c instanceof Humanoids && c.getSex() == this.welcomeSex) super.welcomeCharacter(c);
         else throw new IllegalArgumentException("This character is trying to access a dormitory that is forbidden to them");
     }
 

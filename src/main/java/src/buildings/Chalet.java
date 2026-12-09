@@ -6,7 +6,7 @@ import java.util.List;
 
 public class Chalet extends Building{
 
-    Character.Sex welcomeSex
+    Character.Sex welcomeSex;
 
     public Chalet(float surface, int capacity, Character.Sex sex) {
         super(surface, capacity);

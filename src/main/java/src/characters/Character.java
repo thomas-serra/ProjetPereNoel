@@ -56,13 +56,38 @@ public  class Character {
     public void sound() {
 
     }
-    public void move() {
-        // TODO: implement the actual movement (position, direction...)
-        this.moving = true;
-    }
-
-    public void stop() {
-        this.moving = false;
+    /*
+    public void moove() {
+        int getNextKey() {
+            try {
+                synchronized (keys) {
+                    while (keys.isEmpty()) {
+                        keys.wait();
+                    }
+                    return keys.poll();
+                }
+            }
+            catch (final InterruptedException e){
+                return KeyEvent.VK_ESCAPE;
+            }
+        }
+        int key = getNextKey();
+       else if(key = VK_RIGHT) {
+            player.setLocation(player.getX() + 1 ,player.getY());
+            player.setRotation(0);
+        }
+        else if(key = VK_LEFT) {
+            player.setLocation(player.getX() - 1 ,player.getY());
+            player.setRotation(0);
+        }
+        else if(key = VK_UP) {
+            player.setLocation(player.getX() ,player.getY() + 1);
+            player.setRotation(0);
+        }
+        else(key = VK_DOWN) {
+            player.setLocation(player.getX() ,player.getY() - 1);
+            player.setRotation(0);
+        }
     }
 
     public boolean isMoving() {
@@ -83,6 +108,7 @@ public  class Character {
             hungerLevel -= 5;
         }
     }
+    */
     /*    public void restore() {
 
     } */
@@ -92,7 +118,10 @@ public  class Character {
         if(activity) {
             totalMagic += 5;
         }
-        // otherwise: resting
+        else {
+            totalMagic = totalMagic;
+            //repos
+        }
     }
 
     public int getMagicIndicator() {

@@ -133,6 +133,7 @@ public class Pack {
             System.out.println("The werewolf " + werewolf.getName() + " is no longer part of " + formerWerewolfPack.getPackName());
         }
 
+        werewolf.prepareToJoinPack();
         werewolfSet.add(werewolf);
         werewolf.setPack(this);
 
@@ -180,6 +181,7 @@ public class Pack {
         }
         werewolfSet.remove(werewolf);
         werewolf.setPack(null);
+        werewolf.setDominationRank(null);
         checkNbOmega();
     }
     public void passOmega(Werewolf werewolf) {

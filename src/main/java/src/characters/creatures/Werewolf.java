@@ -2,9 +2,17 @@ package src.characters.creatures;
 
 import src.characters.creatures.werewolfs.HierarchyRank;
 import src.characters.creatures.werewolfs.Pack;
+import src.events.Howl;
+import src.events.HowlChannel;
 import src.village.Place;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 public class Werewolf extends Creature {
     private CategoryAge categoryAge;
@@ -16,6 +24,7 @@ public class Werewolf extends Creature {
     private Pack pack;
     private double humanTransformationChance = 0.3d;
     private double solitaryDispersionChance = 0.3d;
+    private double otherPackHowlResponseChance = 0.5d;
     private TransformationState transformationState = TransformationState.WOLF;
 
     private boolean alive = true;
@@ -23,6 +32,8 @@ public class Werewolf extends Creature {
     private boolean attemptedToBecomeMaleAlpha = false;
     private boolean dispersedSolitary = false;
     private Place currentPlace;
+    private final List<Howl> emittedHowls = new ArrayList<>();
+    private final Set<Werewolf> pendingDominationChallengers = new HashSet<>();
 
     public Werewolf(String name, Sex sex, int age) {
         super(name, sex, age);
@@ -36,6 +47,10 @@ public class Werewolf extends Creature {
 
     public boolean isAlive() {
         return alive;
+    }
+
+    public boolean canHowl() {
+        return alive && transformationState == TransformationState.WOLF;
     }
 
     public boolean isSolitary() {
@@ -55,6 +70,70 @@ public class Werewolf extends Creature {
             throw new IllegalArgumentException("Dispersion chance must be between 0.0 and 1.0");
         }
         this.solitaryDispersionChance = solitaryDispersionChance;
+    }
+
+    public double getOtherPackHowlResponseChance() {
+        return otherPackHowlResponseChance;
+    }
+
+    public void setOtherPackHowlResponseChance(double otherPackHowlResponseChance) {
+        if (otherPackHowlResponseChance < 0.0d || otherPackHowlResponseChance > 1.0d) {
+            throw new IllegalArgumentException("Other pack howl response chance must be between 0.0 and 1.0");
+        }
+        this.otherPackHowlResponseChance = otherPackHowlResponseChance;
+    }
+
+    public List<Howl> getEmittedHowls() {
+        return Collections.unmodifiableList(emittedHowls);
+    }
+
+    public Howl howl(Howl.Type type) {
+        return howl(type, null);
+    }
+
+    public Howl howl(Howl.Type type, Werewolf target) {
+        if (type == Howl.Type.PACK_AFFILIATION && isSolitary()) {
+            throw new IllegalStateException("A solitary werewolf cannot howl pack affiliation");
+        }
+        return emitHowl(type, target, false);
+    }
+
+    public Howl howlPackAffiliation() {
+        return howl(Howl.Type.PACK_AFFILIATION);
+    }
+
+    private Howl emitHowl(Howl.Type type, Werewolf target, boolean response) {
+        if (!canHowl()) {
+            throw new IllegalStateException("Only an alive werewolf in wolf form can howl");
+        }
+        Howl howl = new Howl(type, this, target, response);
+        emittedHowls.add(howl);
+        HowlChannel.getInstance().broadcast(howl);
+        return howl;
+    }
+
+    @Override
+    public void onHowlHeard(Howl howl) {
+        onHowlHeard(howl, new Random().nextDouble());
+    }
+
+    public void onHowlHeard(Howl howl, double otherPackResponseProbability) {
+        super.onHowlHeard(howl);
+        if (howl == null || howl.getEmitter() == this || howl.isResponse() || !canHowl() || isSolitary()) {
+            return;
+        }
+        if (howl.getType() != Howl.Type.PACK_AFFILIATION) {
+            return;
+        }
+        Pack emitterPack = howl.getEmitter().getPack();
+        if (emitterPack == null) {
+            return;
+        }
+        if (this.pack == emitterPack) {
+            emitHowl(Howl.Type.PACK_AFFILIATION, howl.getEmitter(), true);
+        } else if (otherPackHowlResponseChance > 0.0d && otherPackResponseProbability <= otherPackHowlResponseChance) {
+            emitHowl(Howl.Type.PACK_AFFILIATION, howl.getEmitter(), true);
+        }
     }
 
     /**

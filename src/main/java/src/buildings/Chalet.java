@@ -1,5 +1,6 @@
 package src.buildings;
 
+import src.characters.Character;
 import src.characters.humanoids.Humanoids;
 import java.util.Iterator;
 import java.util.List;
@@ -14,15 +15,15 @@ public class Chalet extends Building{
     }
 
     public void welcomeCharacter(Humanoids h) {
-        if (h instanceof Humanoids && h.getSexe() == this.welcomeSex) super.accueillirPersonnage(h);
-        else throw new IllegalArgumentException("Ce Personnage essaie d'acceder a un dortoir qui lui est interdit");
+        if (h instanceof Humanoids && h.getSex() == this.welcomeSex) super.welcomeCharacter(h);
+        else throw new IllegalArgumentException("This character is trying to access a dormitory that is forbidden to them");
     }
 
     public void humanoidRest(Humanoids h) {
-        List<?> lst = super.getLstPersonnages();
+        List<?> lst = super.getLstCharacters();
         Iterator<?> it = lst.iterator();
         for (;it.hasNext();) {
-            if (it.next().equals(h)) h.activite(false);
+            if (it.next().equals(h)) h.activity(false);
         }
     }
 

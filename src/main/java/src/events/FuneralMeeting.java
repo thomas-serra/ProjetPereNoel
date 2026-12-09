@@ -1,7 +1,7 @@
 /*
-package src.evenements;
+package src.events;
 
-public class FuneralMeeting extends Evenement {
+public class FuneralMeeting extends Event {
 
 }
 */

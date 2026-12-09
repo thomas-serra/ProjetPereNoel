@@ -1,5 +1,6 @@
 package src.characters.creatures.werewolfs;
 
+import src.characters.Character.Sex;
 import src.characters.creatures.Werewolf;
 
 import java.util.HashSet;
@@ -43,9 +44,9 @@ public class Pack {
         if(werewolfSet.contains(werewolf)) return;
 
         if (werewolf.getPack() != null) {
-            Pack ancientWerewolfPack = werewolf.getPack();
-            ancientWerewolfPack.deleteWerewolf(werewolf);
-            System.out.println("Le werewolf : " + werewolf.getName() + " ne fait plus partie de " + ancientWerewolfPack.getPackName());
+            Pack formerWerewolfPack = werewolf.getPack();
+            formerWerewolfPack.deleteWerewolf(werewolf);
+            System.out.println("The werewolf " + werewolf.getName() + " is no longer part of " + formerWerewolfPack.getPackName());
         }
 
         werewolfSet.add(werewolf);
@@ -70,12 +71,12 @@ public class Pack {
         return averageImpetuousness(null);
     }
 
-    public float averageImpetuousness(Werewolf werewolfExclu) {
+    public float averageImpetuousness(Werewolf excludedWerewolf) {
         int cnt = 0 ;
         float average = 0;
 
         for(Werewolf w : werewolfSet) {
-            if(w == werewolfExclu) continue;
+            if(w == excludedWerewolf) continue;
             ++cnt;
             average += w.getFactorImpetuousness();
         }
@@ -99,8 +100,8 @@ public class Pack {
     }
     public void passOmega(Werewolf werewolf) {
         ++nbWerewolfOmega;
-        werewolf.getDominationRank(HierarchyRank.OMEGA);
-        werewolf.getFactorImpetuousness(randomValueHierarchy.nextFloat()*averageImpetuousness(werewolf));
+        werewolf.setDominationRank(HierarchyRank.OMEGA);
+        werewolf.setFactorImpetuousness(randomValueHierarchy.nextFloat()*averageImpetuousness(werewolf));
     }
 
     public void checkNbOmega() {
@@ -130,11 +131,11 @@ public class Pack {
        }
     }
 
-    public Set<Werewolf> getWerewolveSet() {
+    public Set<Werewolf> getWerewolfSet() {
         return werewolfSet;
     }
 
-    public void setWerewolveSet(Set<Werewolf> werewolfSet) {
+    public void setWerewolfSet(Set<Werewolf> werewolfSet) {
         this.werewolfSet = werewolfSet;
     }
     public Werewolf chooseNewWerewolfAlpha() {
@@ -142,7 +143,7 @@ public class Pack {
         Werewolf newFemaleAlpha = null;
         for(Werewolf tmp;werewolfIterator.hasNext();) {
             tmp = werewolfIterator.next();
-            if (tmp.getSex() != 'F') continue;
+            if (tmp.getSex() != Sex.FEMALE) continue;
             if(newFemaleAlpha != null) {
                 newFemaleAlpha = newFemaleAlpha.getFactorImpetuousness() < tmp.getFactorImpetuousness()
                         ? tmp : newFemaleAlpha;
@@ -150,7 +151,7 @@ public class Pack {
             else newFemaleAlpha = tmp;
         }
         if (newFemaleAlpha == null)
-            throw new IllegalArgumentException("Il n'y a plus de femelles");
+            throw new IllegalArgumentException("There are no females left");
         return newFemaleAlpha;
     }
 
@@ -182,7 +183,7 @@ public class Pack {
 
     public void addABaby(Werewolf werewolf) {
         if(werewolf.getAge() != 0)
-            throw new IllegalArgumentException("C'est pas un bebe mais un nain");
+            throw new IllegalArgumentException("This is not a baby");
         werewolfSet.add(werewolf);
         werewolf.setPack(this);
         updateRelegations();
@@ -208,8 +209,8 @@ public class Pack {
         private Werewolf femaleAlpha;
 
         public AlphaCouple(Werewolf maleAlpha, Werewolf femaleAlpha) {
-            if (maleAlpha.getDominationRank() != HierarchyRank.ALPHA || (maleAlpha.getSex() != 'M' || femaleAlpha.getSex() != 'F'))
-                throw new IllegalArgumentException("Le couple alpha ne peut avoir lieu");
+            if (maleAlpha.getDominationRank() != HierarchyRank.ALPHA || (maleAlpha.getSex() != Sex.MALE || femaleAlpha.getSex() != Sex.FEMALE))
+                throw new IllegalArgumentException("The alpha couple cannot be formed");
             this.maleAlpha = maleAlpha;
             this.femaleAlpha = femaleAlpha;
         }
@@ -225,13 +226,13 @@ public class Pack {
 
         public void reproduction() {
             if (maleAlpha.getPack() == null)
-                throw new IllegalArgumentException("La reproduction ne peut pas avoir lieu");
+                throw new IllegalArgumentException("Reproduction cannot take place");
             boolean presenceOfBetaWerewolf = maleAlpha.getPack().checkBetaRemaining();
             Random random = new Random();
             int nbBabies = random.nextInt(1,8);
             for (int i = 0 ;i < nbBabies;++i) {
-                Sex sex = random.nextBoolean() ? FEMALE : MALE;
-                Werewolf babyWerewolf = new Werewolf(getMaleAlpha().getName() + " fils" + i,sex,0);
+                Sex sex = random.nextBoolean() ? Sex.FEMALE : Sex.MALE;
+                Werewolf babyWerewolf = new Werewolf(getMaleAlpha().getName() + " son" + i,sex,0);
                 if(!presenceOfBetaWerewolf)
                     babyWerewolf.setDominationRank(HierarchyRank.BETA);
                 else

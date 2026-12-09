@@ -23,7 +23,7 @@ public class Building {
             lstCharacters.add(c);
             updateNbCharacters();
         }
-        else throw new IllegalArgumentException("La capacite du batiment est deja atteint");
+        else throw new IllegalArgumentException("The building's capacity has already been reached");
     }
     public void open() {
         closed = true;
@@ -46,9 +46,9 @@ public class Building {
         else cleanlinessStatus = Cleanliness.GOOD;
     }
 
-    public void entertainingBuilding() {
+    public void maintainBuilding() {
         if (cleanlinessStatus == Cleanliness.GOOD)
-            throw new IllegalArgumentException("Le batiment est deja propre impossible de le maintenir");
+            throw new IllegalArgumentException("The building is already clean, it cannot be maintained");
 
         if(cleanlinessDegree + 30 > MAXIMUM_CLEANLINESS_LEVEL) {
             cleanlinessDegree = MAXIMUM_CLEANLINESS_LEVEL;
@@ -67,7 +67,7 @@ public class Building {
         if(lstCharacters.contains(character)) {
             return character.toString();
         }
-        else return "Ce personnage ne se trouve pas dans cette maison";
+        else return "This character is not in this building";
     }
 
     @Override

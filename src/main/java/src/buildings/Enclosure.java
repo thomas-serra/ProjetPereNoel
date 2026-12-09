@@ -18,14 +18,14 @@ public class Enclosure<TypeOfCreature extends Creature> extends Building{
 
     public void welcomeCharacter(TypeOfCreature c) {
         if (enclosureIntended.isInstance(c)) super.welcomeCharacter(c);
-        else throw new IllegalArgumentException("Ce Personnage essaie d'acceder  à un enclos qui lui est interdit");
+        else throw new IllegalArgumentException("This character is trying to access an enclosure that is forbidden to them");
     }
 
-    public void humanoidRest(TypeOfCreature c) {
+    public void creatureRest(TypeOfCreature c) {
         List<?> lst = super.getLstCharacters();
         Iterator<?> it = lst.iterator();
         for (;it.hasNext();) {
-            if (it.next().equals(c)) c.activite(false);
+            if (it.next().equals(c)) c.activity(false);
         }
     }
 

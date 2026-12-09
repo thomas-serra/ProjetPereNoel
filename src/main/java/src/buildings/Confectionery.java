@@ -5,7 +5,7 @@ public class Confectionery extends Building{
         super(surface, capacity);
     }
 
-    // ToDo faire des observateurs pour le repos
+    // TODO: add observers for resting
 
     public void restore() {
 

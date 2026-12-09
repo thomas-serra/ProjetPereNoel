@@ -1,0 +1,12 @@
+language: java
+dist: noble
+
+jdk:
+  - openjdk25
+
+cache:
+  directories:
+    - $HOME/.m2
+
+script:
+  - mvn clean verify

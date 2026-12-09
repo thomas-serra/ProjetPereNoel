@@ -36,4 +36,9 @@ public final class LivingSnowman extends Creature implements FantasticBeing {
     public boolean isMelted() {
         return isMelted;
     }
+
+    @Override
+    public boolean canDevour() {
+        return super.canDevour() && !isMelted;
+    }
 }

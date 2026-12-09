@@ -1,7 +1,12 @@
 package src.characters.creatures;
 
+import src.buildings.Building;
+import src.buildings.Chalet;
+import src.buildings.Enclosure;
+import src.buildings.PostOffice;
 import src.characters.creatures.werewolfs.HierarchyRank;
 import src.characters.creatures.werewolfs.Pack;
+import src.characters.humanoids.Humanoids;
 import src.events.Howl;
 import src.events.HowlChannel;
 import src.village.Place;
@@ -626,5 +631,95 @@ public class Werewolf extends Creature {
             );
         }
         return emitHowl(Howl.Type.AGGRESSION, target, inResponseToDomination);
+    }
+
+    @Override
+    public boolean canDevour() {
+        return alive && !isSleeping() && transformationState == TransformationState.WOLF;
+    }
+
+    @Override
+    public double getDevourProbability(Humanoids victim) {
+        if (victim == null || !victim.isAlive() || !canDevour()) {
+            return 0.0d;
+        }
+        return victim.isSleeping() ? 1.0d : 0.70d;
+    }
+
+    /**
+     * Checks whether this werewolf meets the conditions required to enter a building alongside humanoids:
+     * <ul>
+     *     <li>The building is open, not an enclosure, and has remaining capacity.</li>
+     *     <li>The werewolf is alive, awake, and not locked inside a closed enclosure.</li>
+     *     <li>If placed in the world, the building is in the same {@link Place} (or the werewolf is solitary).</li>
+     *     <li>For restricted humanoid buildings ({@link Chalet}, {@link PostOffice}), either the werewolf is disguised
+     *         in {@link TransformationState#TEMPORARY_HUMAN} form (matching {@link Chalet#getWelcomeSex()} for a chalet),
+     *         or is in {@link TransformationState#WOLF} form while hungry or while all living humanoids inside are asleep.</li>
+     * </ul>
+     */
+    public boolean canAccessHumanoidBuilding(Building building) {
+        if (building == null || building.isClosed() || building instanceof Enclosure<?>) {
+            return false;
+        }
+        if (!building.getLstCharacters().contains(this) && building.getNbCharacters() >= building.getCapacity()) {
+            return false;
+        }
+        if (!alive || isSleeping() || transformationState == TransformationState.DEFINITIVE_HUMAN) {
+            return false;
+        }
+        if (getCurrentBuilding() instanceof Enclosure<?> currentEnclosure
+                && currentEnclosure.isClosed()
+                && currentEnclosure != building) {
+            return false;
+        }
+        Place myPlace = getCurrentPlace();
+        Place buildingPlace = building.getPlace();
+        if (myPlace != null && buildingPlace != null && myPlace != buildingPlace && !isSolitary()) {
+            return false;
+        }
+
+        if (building instanceof Chalet chalet) {
+            if (transformationState == TransformationState.TEMPORARY_HUMAN) {
+                return getSex() == chalet.getWelcomeSex();
+            }
+            return transformationState == TransformationState.WOLF
+                    && (isHungry() || hasOnlySleepingHumanoids(chalet));
+        }
+        if (building instanceof PostOffice) {
+            if (transformationState == TransformationState.TEMPORARY_HUMAN) {
+                return true;
+            }
+            return transformationState == TransformationState.WOLF
+                    && (isHungry() || hasOnlySleepingHumanoids(building));
+        }
+        return true;
+    }
+
+    /**
+     * Moves this werewolf into {@code building} alongside humanoids if the access conditions are met.
+     */
+    public void goToHumanoidBuilding(Building building) {
+        if (building == null) {
+            throw new IllegalArgumentException("Building cannot be null");
+        }
+        if (!canAccessHumanoidBuilding(building)) {
+            throw new IllegalStateException(
+                    "Conditions are not met for this werewolf to enter the humanoid building"
+            );
+        }
+        enterBuilding(building);
+    }
+
+    private static boolean hasOnlySleepingHumanoids(Building building) {
+        boolean foundSleepingHumanoid = false;
+        for (src.characters.Character occupant : building.getLstCharacters()) {
+            if (occupant instanceof Humanoids humanoid && humanoid.isAlive()) {
+                if (!humanoid.isSleeping()) {
+                    return false;
+                }
+                foundSleepingHumanoid = true;
+            }
+        }
+        return foundSleepingHumanoid;
     }
 }

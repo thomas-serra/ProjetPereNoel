@@ -21,6 +21,7 @@ public class Character implements Observer<Event> {
     public static final int OWN_ACTIVITY_MAGIC_GAIN = 5;
     public static final int INITIAL_TOTAL_MAGIC = 10;
     public static final int LOSS_THRESHOLD = 0;      // totalMagic <= threshold -> game lost
+    public static final int DRASTIC_MAGIC_LOSS = 10;
 
     private String name;
     private Sex sex;
@@ -37,6 +38,7 @@ public class Character implements Observer<Event> {
     private int x;
     private int y;
     private Building currentBuilding;
+    private boolean hadFuneralMeeting = false;
     private final List<Event> receivedEvents = new ArrayList<>();
     private final List<Howl> heardHowls = new ArrayList<>();
 
@@ -213,6 +215,18 @@ public class Character implements Observer<Event> {
 
     public void decreaseMagicIndicator() {
         setMagicIndicator(this.magicIndicator - 1);
+    }
+
+    public void decreaseMagicDrastically() {
+        setMagicIndicator(this.magicIndicator - DRASTIC_MAGIC_LOSS);
+    }
+
+    public boolean hasHadFuneralMeeting() {
+        return hadFuneralMeeting;
+    }
+
+    public void markFuneralMeeting() {
+        this.hadFuneralMeeting = true;
     }
 
     public void setMagicIndicator(int magic) {

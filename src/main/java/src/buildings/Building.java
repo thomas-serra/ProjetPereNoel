@@ -39,6 +39,9 @@ public class Building extends Observable<Event> {
             throw new IllegalArgumentException("The building's capacity has already been reached");
         }
         if (c.getCurrentBuilding() != null && c.getCurrentBuilding() != this) {
+            if (c instanceof Werewolf && c.getCurrentBuilding() instanceof Enclosure<?> enclosure && enclosure.isClosed()) {
+                throw new IllegalStateException("A werewolf cannot leave a closed enclosure to enter another building");
+            }
             c.getCurrentBuilding().removeCharacter(c);
         }
         lstCharacters.add(c);
@@ -66,6 +69,9 @@ public class Building extends Observable<Event> {
         if (event == null) {
             throw new IllegalArgumentException("Event cannot be null");
         }
+        if (event instanceof src.events.FuneralMeeting funeralMeeting) {
+            funeralMeeting.prepareForAnnouncementIn(this);
+        }
         notifyObservers(event);
     }
 
@@ -79,6 +85,10 @@ public class Building extends Observable<Event> {
 
     public boolean isClosed() {
         return closed;
+    }
+
+    public int getCapacity() {
+        return capacity;
     }
 
     public int getNbCharacters() {

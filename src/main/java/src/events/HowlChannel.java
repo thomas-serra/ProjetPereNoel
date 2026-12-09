@@ -4,8 +4,10 @@ import src.characters.Character;
 import src.characters.creatures.Werewolf;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
 
@@ -18,6 +20,8 @@ public final class HowlChannel {
 
     private final List<WeakReference<Character>> listeners = new ArrayList<>();
     private final List<Howl> history = new ArrayList<>();
+    private final Deque<Howl> pendingBroadcasts = new ArrayDeque<>();
+    private boolean broadcasting = false;
 
     private HowlChannel() {
     }
@@ -55,6 +59,8 @@ public final class HowlChannel {
     public void reset() {
         listeners.clear();
         history.clear();
+        pendingBroadcasts.clear();
+        broadcasting = false;
     }
 
     public List<Howl> getHistory() {
@@ -81,26 +87,38 @@ public final class HowlChannel {
         }
         history.add(howl);
         System.out.println("[HOWL] " + howl.getDescription());
-
-        List<Character> snapshot = new ArrayList<>();
-        Iterator<WeakReference<Character>> it = listeners.iterator();
-        while (it.hasNext()) {
-            Character character = it.next().get();
-            if (character == null) {
-                it.remove();
-            } else {
-                snapshot.add(character);
-            }
+        pendingBroadcasts.addLast(howl);
+        if (broadcasting) {
+            return;
         }
 
-        for (Character listener : snapshot) {
-            if (listener == howl.getEmitter()) {
-                continue;
+        broadcasting = true;
+        try {
+            while (!pendingBroadcasts.isEmpty()) {
+                Howl current = pendingBroadcasts.removeFirst();
+                List<Character> snapshot = new ArrayList<>();
+                Iterator<WeakReference<Character>> it = listeners.iterator();
+                while (it.hasNext()) {
+                    Character character = it.next().get();
+                    if (character == null) {
+                        it.remove();
+                    } else {
+                        snapshot.add(character);
+                    }
+                }
+
+                for (Character listener : snapshot) {
+                    if (listener == current.getEmitter()) {
+                        continue;
+                    }
+                    if (listener instanceof Werewolf werewolf && !werewolf.isAlive()) {
+                        continue;
+                    }
+                    listener.onHowlHeard(current);
+                }
             }
-            if (listener instanceof Werewolf werewolf && !werewolf.isAlive()) {
-                continue;
-            }
-            listener.onHowlHeard(howl);
+        } finally {
+            broadcasting = false;
         }
     }
 }

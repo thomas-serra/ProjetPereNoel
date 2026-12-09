@@ -13,29 +13,56 @@ import java.util.Collections;
 import java.util.List;
 
 public class Character implements Observer<Event> {
+    public static final int MAX_LEVEL = 100;
+    public static final int HUNGER_THRESHOLD = 20;   // hungerLevel <= threshold -> must eat
+    public static final int TIRED_THRESHOLD = 20;    // tiredLevel <= threshold -> must rest
+    public static final int ACTION_COST = 5;
+    public static final int REST_RECOVERY = 20;
+    public static final int OWN_ACTIVITY_MAGIC_GAIN = 5;
+    public static final int INITIAL_TOTAL_MAGIC = 10;
+    public static final int LOSS_THRESHOLD = 0;      // totalMagic <= threshold -> game lost
+
     private String name;
     private Sex sex;
     private int age;
     private boolean hungerIndicator;
     private boolean tiredIndicator;
-    private int hungerLevel = 100;
-    private int tiredLevel = 100;
-    public static int totalMagic = 10;
+    private int hungerLevel = MAX_LEVEL;
+    private int tiredLevel = MAX_LEVEL;
+    public static int totalMagic = INITIAL_TOTAL_MAGIC;
     private int magicIndicator;
     private boolean moving;
     private boolean active;
+    private boolean sleeping;
+    private int x;
+    private int y;
     private Building currentBuilding;
     private final List<Event> receivedEvents = new ArrayList<>();
     private final List<Howl> heardHowls = new ArrayList<>();
 
+    public enum Direction {
+        UP(0, 1), DOWN(0, -1), LEFT(-1, 0), RIGHT(1, 0);
+
+        private final int dx;
+        private final int dy;
+
+        Direction(int dx, int dy) {
+            this.dx = dx;
+            this.dy = dy;
+        }
+    }
+
     public Character(String name, Sex sex, int age) {
-        this.name = name;
-        this.sex = sex;
-        this.age = age;
+        setName(name);
+        setSex(sex);
+        setAge(age);
         HowlChannel.getInstance().register(this);
     }
 
     public void setName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("name must not be empty");
+        }
         this.name = name;
     }
 
@@ -48,6 +75,9 @@ public class Character implements Observer<Event> {
     }
 
     public void setAge(int age) {
+        if (age < 0) {
+            throw new IllegalArgumentException("age must be positive");
+        }
         this.age = age;
     }
 
@@ -56,6 +86,9 @@ public class Character implements Observer<Event> {
     }
 
     public void setSex(Sex sex) {
+        if (sex == null) {
+            throw new IllegalArgumentException("sex must not be null");
+        }
         this.sex = sex;
     }
 
@@ -63,83 +96,115 @@ public class Character implements Observer<Event> {
         return totalMagic;
     }
 
-    public static void setTotalMagic(int totalMagic) {
-        Character.totalMagic = totalMagic;
+    public static void setTotalMagic(int value) {
+        totalMagic = Math.max(0, value);
     }
 
-    public void sound() {
-
-    }
-    /*
-    public void moove() {
-        int getNextKey() {
-            try {
-                synchronized (keys) {
-                    while (keys.isEmpty()) {
-                        keys.wait();
-                    }
-                    return keys.poll();
-                }
-            }
-            catch (final InterruptedException e){
-                return KeyEvent.VK_ESCAPE;
-            }
-        }
-        int key = getNextKey();
-       else if(key = VK_RIGHT) {
-            player.setLocation(player.getX() + 1 ,player.getY());
-            player.setRotation(0);
-        }
-        else if(key = VK_LEFT) {
-            player.setLocation(player.getX() - 1 ,player.getY());
-            player.setRotation(0);
-        }
-        else if(key = VK_UP) {
-            player.setLocation(player.getX() ,player.getY() + 1);
-            player.setRotation(0);
-        }
-        else(key = VK_DOWN) {
-            player.setLocation(player.getX() ,player.getY() - 1);
-            player.setRotation(0);
-        }
+    public static void resetTotalMagic() {
+        totalMagic = INITIAL_TOTAL_MAGIC;
     }
 
-    public boolean isMoving() {
-        return moving;
+    public static boolean isGameLost() {
+        return totalMagic <= LOSS_THRESHOLD;
     }
 
-    public boolean isActive() {
-        return active;
+    public String sound() {
+        return name + " makes a sound";
     }
 
-    public void setTiredIndicator(){
-        if (moving || active){
-            this.tiredLevel -= 5;
+    public int getHungerLevel() {
+        return hungerLevel;
+    }
+
+    public int getTiredLevel() {
+        return tiredLevel;
+    }
+
+    public boolean isHungry() {
+        return hungerLevel <= HUNGER_THRESHOLD;
+    }
+
+    public boolean isTired() {
+        return tiredLevel <= TIRED_THRESHOLD;
+    }
+
+    public boolean isSleeping() {
+        return sleeping;
+    }
+
+    public void sleep() {
+        this.sleeping = true;
+    }
+
+    public void wakeUp() {
+        this.sleeping = false;
+    }
+
+    public boolean rest() {
+        if (!sleeping) {
+            return false;
         }
+        tiredLevel = Math.min(MAX_LEVEL, tiredLevel + REST_RECOVERY);
+        return true;
     }
-    public void setHungerIndicator(){
-        if (moving || active){
-            hungerLevel -= 5;
-        }
-    }
-    */
-    /*    public void restore() {
 
-    } */
+    public int getX() {
+        return x;
+    }
+
+    public int getY() {
+        return y;
+    }
+
+    public boolean move(Direction direction) {
+        if (direction == null) {
+            throw new IllegalArgumentException("direction must not be null");
+        }
+        if (!canAct()) {
+            return false;
+        }
+        x += direction.dx;
+        y += direction.dy;
+        spendEnergy();
+        return true;
+    }
+
+    public boolean canAct() {
+        return !sleeping && !isHungry() && !isTired();
+    }
+
+    public boolean doActivity(boolean ownActivity) {
+        if (!canAct()) {
+            return false;
+        }
+        spendEnergy();
+        if (ownActivity) {
+            changeTotalMagic(OWN_ACTIVITY_MAGIC_GAIN * getMagicMultiplier());
+        }
+        return true;
+    }
 
     public void activity(boolean activity) {
         this.active = activity;
-        if(activity) {
-            totalMagic += 5;
+        if (activity) {
+            changeTotalMagic(OWN_ACTIVITY_MAGIC_GAIN * getMagicMultiplier());
         }
-        else {
-            totalMagic = totalMagic;
-            // resting
-        }
+    }
+
+    protected int getMagicMultiplier() {
+        return 1;
     }
 
     public int getMagicIndicator() {
         return magicIndicator;
+    }
+
+    public void increaseMagic() {
+        setMagicIndicator(magicIndicator + 1);
+    }
+
+    public void decreaseMagic() {
+        setMagicIndicator(magicIndicator - 1);
     }
 
     public void increaseMagicLevel() {
@@ -151,13 +216,28 @@ public class Character implements Observer<Event> {
     }
 
     public void setMagicIndicator(int magic) {
-        totalMagic -= this.magicIndicator;
+        changeTotalMagic((magic - this.magicIndicator) * getMagicMultiplier());
         this.magicIndicator = magic;
-        totalMagic += this.magicIndicator;
     }
 
-    public void eat(Food food) {
-        this.hungerLevel = food.getNutritiveValue();
+    private static void changeTotalMagic(int delta) {
+        totalMagic = Math.max(0, totalMagic + delta);
+    }
+
+    private void spendEnergy() {
+        hungerLevel = Math.max(0, hungerLevel - ACTION_COST);
+        tiredLevel = Math.max(0, tiredLevel - ACTION_COST);
+    }
+
+    public boolean eat(Food food) {
+        if (food == null) {
+            throw new IllegalArgumentException("food must not be null");
+        }
+        if (sleeping) {
+            return false;
+        }
+        hungerLevel = Math.min(MAX_LEVEL, hungerLevel + food.getNutritiveValue());
+        return true;
     }
 
     public void enterBuilding(Building building) {
@@ -216,14 +296,17 @@ public class Character implements Observer<Event> {
 
     @Override
     public String toString() {
-        return "Character{" +
+        return getClass().getSimpleName() + "{" +
                 "name='" + name + '\'' +
                 ", sex=" + sex +
                 ", age=" + age +
                 ", hungerIndicator=" + hungerIndicator +
                 ", tiredIndicator=" + tiredIndicator +
                 ", hungerLevel=" + hungerLevel +
+                ", tiredLevel=" + tiredLevel +
                 ", magicIndicator=" + magicIndicator +
+                ", sleeping=" + sleeping +
+                ", position=(" + x + "," + y + ")" +
                 '}';
     }
 

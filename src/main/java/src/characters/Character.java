@@ -4,6 +4,8 @@ import src.Observable;
 import src.Observer;
 import src.buildings.Building;
 import src.events.Event;
+import src.events.Howl;
+import src.events.HowlChannel;
 import src.modules.Food;
 
 import java.util.ArrayList;
@@ -24,11 +26,13 @@ public class Character implements Observer<Event> {
     private boolean active;
     private Building currentBuilding;
     private final List<Event> receivedEvents = new ArrayList<>();
+    private final List<Howl> heardHowls = new ArrayList<>();
 
     public Character(String name, Sex sex, int age) {
         this.name = name;
         this.sex = sex;
         this.age = age;
+        HowlChannel.getInstance().register(this);
     }
 
     public void setName(String name) {
@@ -193,6 +197,21 @@ public class Character implements Observer<Event> {
 
     public Event getLastReceivedEvent() {
         return receivedEvents.isEmpty() ? null : receivedEvents.get(receivedEvents.size() - 1);
+    }
+
+    public void onHowlHeard(Howl howl) {
+        if (howl != null) {
+            heardHowls.add(howl);
+            howl.onPerceivedBy(this);
+        }
+    }
+
+    public List<Howl> getHeardHowls() {
+        return Collections.unmodifiableList(heardHowls);
+    }
+
+    public Howl getLastHeardHowl() {
+        return heardHowls.isEmpty() ? null : heardHowls.get(heardHowls.size() - 1);
     }
 
     @Override

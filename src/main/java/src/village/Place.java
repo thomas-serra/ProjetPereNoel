@@ -1,7 +1,10 @@
 package src.village;
 
 import src.buildings.Building;
+import src.characters.Character.Sex;
+import src.characters.creatures.Werewolf;
 import src.characters.creatures.werewolfs.Colony;
+import src.characters.creatures.werewolfs.HierarchyRank;
 import src.characters.creatures.werewolfs.Pack;
 import src.events.Event;
 
@@ -11,12 +14,14 @@ import java.util.List;
 
 /**
  * A place ("lieu") inside a {@link Zone}, identified by a name, able to hold
- * up to a fixed capacity of {@link Building}s, and at most one werewolf {@link Pack}.
+ * up to a fixed capacity of {@link Building}s, at most one werewolf {@link Pack},
+ * and wandering solitary {@link Werewolf}s.
  */
 public class Place {
     private String name;
     private final int buildingCapacity;
     private final List<Building> buildings = new ArrayList<>();
+    private final List<Werewolf> solitaryWerewolves = new ArrayList<>();
     private Zone zone;
     private Pack pack;
 
@@ -141,6 +146,88 @@ public class Place {
         if (removed.getPlace() == this) {
             removed.leavePlace();
         }
+    }
+
+    public List<Werewolf> getSolitaryWerewolves() {
+        return Collections.unmodifiableList(solitaryWerewolves);
+    }
+
+    /**
+     * Registers a solitary werewolf at this place.
+     * If there is no pack at this place and a solitary werewolf of the opposite sex is already here,
+     * they meet, form a new {@link Pack}, and are no longer solitary.
+     *
+     * @param werewolf the solitary werewolf arriving at this place
+     * @return the newly formed {@link Pack} if an encounter formed one, or {@code null} otherwise
+     */
+    public Pack addSolitaryWerewolf(Werewolf werewolf) {
+        if (werewolf == null) {
+            throw new IllegalArgumentException("Werewolf cannot be null");
+        }
+        if (!werewolf.isSolitary()) {
+            throw new IllegalArgumentException("Only a solitary werewolf can roam independently in a place");
+        }
+        if (werewolf.getCurrentPlace() != null && werewolf.getCurrentPlace() != this) {
+            werewolf.getCurrentPlace().removeSolitaryWerewolf(werewolf);
+        }
+        if (!solitaryWerewolves.contains(werewolf)) {
+            solitaryWerewolves.add(werewolf);
+        }
+        werewolf.assignCurrentPlace(this);
+
+        if (!hasPack()
+                && werewolf.isAlive()
+                && werewolf.getTransformationState() != Werewolf.TransformationState.DEFINITIVE_HUMAN) {
+            for (Werewolf candidate : new ArrayList<>(solitaryWerewolves)) {
+                if (candidate != werewolf
+                        && candidate.isSolitary()
+                        && candidate.isAlive()
+                        && candidate.getTransformationState() != Werewolf.TransformationState.DEFINITIVE_HUMAN
+                        && candidate.getSex() != werewolf.getSex()) {
+                    return formPackFromSolitaryPair(werewolf, candidate);
+                }
+            }
+        }
+        return null;
+    }
+
+    public void removeSolitaryWerewolf(Werewolf werewolf) {
+        if (werewolf == null) {
+            return;
+        }
+        solitaryWerewolves.remove(werewolf);
+        if (werewolf.getCurrentPlace() == this) {
+            werewolf.assignCurrentPlace(null);
+        }
+    }
+
+    public Pack formPackFromSolitaryPair(Werewolf w1, Werewolf w2) {
+        if (w1 == null || w2 == null || w1 == w2) {
+            throw new IllegalArgumentException("Two distinct solitary werewolves are required");
+        }
+        if (!w1.isSolitary() || !w2.isSolitary()) {
+            throw new IllegalStateException("Both werewolves must be solitary to form a new pack");
+        }
+        if (w1.getSex() == w2.getSex()) {
+            throw new IllegalArgumentException("A new pack can only be formed between a solitary male and a solitary female");
+        }
+        if (hasPack()) {
+            throw new IllegalStateException("Cannot form a new pack in a place that already has a pack");
+        }
+
+        Werewolf male = w1.getSex() == Sex.MALE ? w1 : w2;
+        Werewolf female = w1.getSex() == Sex.FEMALE ? w1 : w2;
+
+        male.prepareToJoinPack();
+        female.prepareToJoinPack();
+
+        male.setDominationRank(HierarchyRank.ALPHA);
+        female.setDominationRank(HierarchyRank.ALPHA);
+
+        Pack newPack = new Pack("Pack of " + male.getName() + " and " + female.getName(),
+                new Pack.AlphaCouple(male, female));
+        addPack(newPack);
+        return newPack;
     }
 
     /**

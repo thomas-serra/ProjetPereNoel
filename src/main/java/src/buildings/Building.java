@@ -2,6 +2,7 @@ package src.buildings;
 
 import src.Observable;
 import src.characters.Character;
+import src.characters.creatures.Werewolf;
 import src.events.Event;
 import src.village.Place;
 
@@ -44,6 +45,9 @@ public class Building extends Observable<Event> {
         updateNbCharacters();
         subscribe(c);
         c.setCurrentBuilding(this);
+        if (this.place != null && c instanceof Werewolf werewolf && werewolf.isSolitary()) {
+            this.place.addSolitaryWerewolf(werewolf);
+        }
     }
 
     public void removeCharacter(Character c) {

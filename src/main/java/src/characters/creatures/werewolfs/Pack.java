@@ -2,6 +2,7 @@ package src.characters.creatures.werewolfs;
 
 import src.characters.Character.Sex;
 import src.characters.creatures.Werewolf;
+import src.events.MatingSeason;
 
 import java.util.HashSet;
 import java.util.Iterator;
@@ -14,6 +15,7 @@ public class Pack {
     private AlphaCouple alphaCouple;
     private int nbWerewolfOmega;
     private Random randomValueHierarchy = new Random();
+    private boolean matingSeason = false;
 
     public Pack(String packName, AlphaCouple alphaCouple) {
         this.packName = packName;
@@ -24,6 +26,29 @@ public class Pack {
     public Pack(String packName, AlphaCouple alphaCouple, Set<Werewolf> werewolfSet) {
         this(packName, alphaCouple);
         for(Werewolf w : werewolfSet) addWerewolf(w);
+    }
+
+    public boolean isMatingSeason() {
+        return matingSeason;
+    }
+
+    public void setMatingSeason(boolean matingSeason) {
+        this.matingSeason = matingSeason;
+        for (Werewolf w : werewolfSet) {
+            w.setInMatingSeason(matingSeason);
+        }
+    }
+
+    public MatingSeason startMatingSeason() {
+        MatingSeason event = MatingSeason.start();
+        setMatingSeason(true);
+        return event;
+    }
+
+    public MatingSeason endMatingSeason() {
+        MatingSeason event = MatingSeason.end();
+        setMatingSeason(false);
+        return event;
     }
 
     public boolean isLastWerewolfRankANDsex(Werewolf werewolf) {
@@ -227,6 +252,8 @@ public class Pack {
         public void reproduction() {
             if (maleAlpha.getPack() == null)
                 throw new IllegalArgumentException("Reproduction cannot take place");
+            if (!maleAlpha.isInMatingSeason() || !femaleAlpha.isInMatingSeason())
+                throw new IllegalStateException("Werewolves can only reproduce during the mating season");
             boolean presenceOfBetaWerewolf = maleAlpha.getPack().checkBetaRemaining();
             Random random = new Random();
             int nbBabies = random.nextInt(1,8);

@@ -214,10 +214,22 @@ class AlphaCoupleTest {
     }
 
     @Test
+    void testReproductionOutsideMatingSeasonThrowsException() {
+        Pack pack = new Pack("PackOutsideMatingSeason", new AlphaCouple(maleAlpha, femaleAlpha));
+
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> pack.getAlphaCouple().reproduction()
+        );
+        assertEquals("Werewolves can only reproduce during the mating season", exception.getMessage());
+    }
+
+    @Test
     void testReproductionWithoutBetaGivesBetaRankToBabies() {
         Pack pack = new Pack("PackWithoutBeta", new AlphaCouple(maleAlpha, femaleAlpha));
         Werewolf initialOmega = new Werewolf("InitialOmega", Sex.MALE, 20);
         pack.addWerewolf(initialOmega);
+        pack.startMatingSeason();
 
         Set<Werewolf> initialMembers = new HashSet<>(pack.getWerewolfSet());
 
@@ -243,6 +255,7 @@ class AlphaCoupleTest {
         pack.addWerewolf(initialOmega);
         pack.addWerewolf(betaWolf);
         betaWolf.setDominationRank(HierarchyRank.BETA);
+        pack.startMatingSeason();
 
         Set<Werewolf> initialMembers = new HashSet<>(pack.getWerewolfSet());
 

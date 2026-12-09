@@ -23,8 +23,8 @@
     </dependencies>
 
     <build>
-        <sourceDirectory>brandon/src/main/java</sourceDirectory>
-        <testSourceDirectory>brandon/src/test/java</testSourceDirectory>
+        <sourceDirectory>${project.basedir}/src/main/java</sourceDirectory>
+        <testSourceDirectory>${project.basedir}/src/test/java</testSourceDirectory>
         <plugins>
             <plugin>
                 <groupId>org.jacoco</groupId>

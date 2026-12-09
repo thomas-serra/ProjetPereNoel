@@ -20,7 +20,7 @@ public final class SantaClaus {
     }
 
     public void requestMaintenance(Building building) {
-        building.entertainingBuilding();
+        building.maintainBuilding();
     }
 
     public void transferCharacter(Character character, Building origin, Building destination) {

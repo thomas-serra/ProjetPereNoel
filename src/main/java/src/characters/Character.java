@@ -54,6 +54,7 @@ public  class Character {
     public void sound() {
 
     }
+    /*
     public void moove() {
         int getNextKey() {
             try {
@@ -102,6 +103,7 @@ public  class Character {
             hungerLevel = hungerLevel
         }
     }
+    */
     /*    public void restore() {
 
     } */
@@ -111,7 +113,7 @@ public  class Character {
             totalMagic += 5;
         }
         else {
-            totalMagic = totalMagic
+            totalMagic = totalMagic;
             //repos
         }
     }

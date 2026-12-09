@@ -9,7 +9,6 @@ import src.village.Place;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -34,6 +33,7 @@ public class Werewolf extends Creature {
     private Place currentPlace;
     private final List<Howl> emittedHowls = new ArrayList<>();
     private final Set<Werewolf> pendingDominationChallengers = new HashSet<>();
+    private static Double forcedOtherPackResponseProbability = null;
 
     public Werewolf(String name, Sex sex, int age) {
         super(name, sex, age);
@@ -92,14 +92,52 @@ public class Werewolf extends Creature {
     }
 
     public Howl howl(Howl.Type type, Werewolf target) {
-        if (type == Howl.Type.PACK_AFFILIATION && isSolitary()) {
-            throw new IllegalStateException("A solitary werewolf cannot howl pack affiliation");
+        if (type == null) {
+            throw new IllegalArgumentException("Howl type cannot be null");
         }
-        return emitHowl(type, target, false);
+        if (!canHowl()) {
+            throw new IllegalStateException("Only an alive werewolf in wolf form can howl");
+        }
+        return switch (type) {
+            case PACK_AFFILIATION -> {
+                if (isSolitary()) {
+                    throw new IllegalStateException("A solitary werewolf cannot howl pack affiliation");
+                }
+                yield emitHowl(Howl.Type.PACK_AFFILIATION, target, false);
+            }
+            case DOMINATION -> {
+                if (target == null || target == this) {
+                    throw new IllegalArgumentException("Domination howl must target another werewolf");
+                }
+                target.recordDominationChallengeFrom(this);
+                yield emitHowl(Howl.Type.DOMINATION, target, false);
+            }
+            case SUBMISSION -> howlSubmission(target);
+            case AGGRESSION -> howlAggression(target);
+        };
     }
 
     public Howl howlPackAffiliation() {
         return howl(Howl.Type.PACK_AFFILIATION);
+    }
+
+    /**
+     * Deterministic overload of {@link #howlPackAffiliation()} for controlling whether members of other packs respond.
+     *
+     * @param otherPackResponseProbability probability value in [0.0, 1.0] compared against response chance
+     * @return the initial pack affiliation howl emitted by this werewolf
+     */
+    public Howl howlPackAffiliation(double otherPackResponseProbability) {
+        if (otherPackResponseProbability < 0.0d || otherPackResponseProbability > 1.0d) {
+            throw new IllegalArgumentException("Probability must be between 0.0 and 1.0");
+        }
+        Double previous = forcedOtherPackResponseProbability;
+        forcedOtherPackResponseProbability = otherPackResponseProbability;
+        try {
+            return howlPackAffiliation();
+        } finally {
+            forcedOtherPackResponseProbability = previous;
+        }
     }
 
     private Howl emitHowl(Howl.Type type, Werewolf target, boolean response) {
@@ -114,12 +152,22 @@ public class Werewolf extends Creature {
 
     @Override
     public void onHowlHeard(Howl howl) {
-        onHowlHeard(howl, new Random().nextDouble());
+        double roll = (forcedOtherPackResponseProbability != null)
+                ? forcedOtherPackResponseProbability
+                : new Random().nextDouble();
+        onHowlHeard(howl, roll);
     }
 
     public void onHowlHeard(Howl howl, double otherPackResponseProbability) {
         super.onHowlHeard(howl);
-        if (howl == null || howl.getEmitter() == this || howl.isResponse() || !canHowl() || isSolitary()) {
+        if (howl == null || howl.getEmitter() == this) {
+            return;
+        }
+        if (howl.getType() == Howl.Type.DOMINATION && howl.getTarget() == this) {
+            recordDominationChallengeFrom(howl.getEmitter());
+            return;
+        }
+        if (howl.isResponse() || !canHowl() || isSolitary()) {
             return;
         }
         if (howl.getType() != Howl.Type.PACK_AFFILIATION) {
@@ -131,8 +179,13 @@ public class Werewolf extends Creature {
         }
         if (this.pack == emitterPack) {
             emitHowl(Howl.Type.PACK_AFFILIATION, howl.getEmitter(), true);
-        } else if (otherPackHowlResponseChance > 0.0d && otherPackResponseProbability <= otherPackHowlResponseChance) {
-            emitHowl(Howl.Type.PACK_AFFILIATION, howl.getEmitter(), true);
+        } else {
+            double effectiveChance = (howl.getEmitter().getOtherPackHowlResponseChance() != 0.5d)
+                    ? howl.getEmitter().getOtherPackHowlResponseChance()
+                    : this.otherPackHowlResponseChance;
+            if (effectiveChance > 0.0d && otherPackResponseProbability <= effectiveChance) {
+                emitHowl(Howl.Type.PACK_AFFILIATION, howl.getEmitter(), true);
+            }
         }
     }
 
@@ -447,6 +500,131 @@ public class Werewolf extends Creature {
         } else {
             this.decreaseDominanceFactor();
         }
-        // TODO: become aggressive after a failed attempt
+    }
+
+    @Override
+    public String sound() {
+        return canHowl() ? getName() + " howls" : getName() + " speaks";
+    }
+
+    void recordDominationChallengeFrom(Werewolf challenger) {
+        if (challenger != null && challenger != this) {
+            pendingDominationChallengers.add(challenger);
+        }
+    }
+
+    /**
+     * Allows a werewolf from another pack to explicitly respond to a heard initial pack affiliation howl
+     * without triggering any recursive chain of responses.
+     */
+    public Howl respondToPackAffiliation(Howl heardHowl) {
+        if (heardHowl == null || heardHowl.getType() != Howl.Type.PACK_AFFILIATION) {
+            throw new IllegalArgumentException("Can only respond to a pack affiliation howl");
+        }
+        if (heardHowl.isResponse()) {
+            throw new IllegalArgumentException("Cannot respond to a response howl (no recursion allowed)");
+        }
+        if (!canHowl()) {
+            throw new IllegalStateException("Only a living werewolf in wolf form can howl");
+        }
+        if (isSolitary()) {
+            throw new IllegalStateException("A solitary werewolf cannot howl pack affiliation");
+        }
+        if (heardHowl.getEmitter() == this) {
+            throw new IllegalArgumentException("A werewolf cannot respond to its own howl");
+        }
+        return emitHowl(Howl.Type.PACK_AFFILIATION, heardHowl.getEmitter(), true);
+    }
+
+    /**
+     * Emits a domination howl towards {@code target} (linked to domination and submission rules).
+     */
+    public Howl howlDomination(Werewolf target) {
+        return howlDomination(target, new Random().nextDouble());
+    }
+
+    /**
+     * Deterministic overload of {@link #howlDomination(Werewolf)} specifying the solitary dispersion probability
+     * if a male werewolf fails to dominate the pack's alpha male.
+     */
+    public Howl howlDomination(Werewolf target, double dispersionProbability) {
+        if (!canHowl()) {
+            throw new IllegalStateException("Only a living werewolf in wolf form can howl");
+        }
+        if (target == null || target == this) {
+            throw new IllegalArgumentException("Domination howl must target another werewolf");
+        }
+
+        Howl dominationHowl = emitHowl(Howl.Type.DOMINATION, target, false);
+        target.recordDominationChallengeFrom(this);
+
+        if (this.pack != null && this.pack == target.getPack()) {
+            boolean triedToBecomeMaleAlpha = this.getSex() == Sex.MALE
+                    && pack.getAlphaCouple() != null
+                    && target == pack.getAlphaCouple().getMaleAlpha();
+            if (triedToBecomeMaleAlpha) {
+                this.attemptedToBecomeMaleAlpha = true;
+            }
+
+            if (canDominate(target)) {
+                target.decreaseDominanceFactor();
+                this.increaseDominanceFactor();
+                tradeBestRank(target);
+                if (triedToBecomeMaleAlpha) {
+                    pack.newAlphaCouple(this, target);
+                }
+                pack.updateRelegations();
+                if (target.canHowl()) {
+                    target.howlSubmission(this);
+                }
+            } else {
+                this.decreaseDominanceFactor();
+                if (target.canHowl()) {
+                    target.howlAggression(this);
+                }
+                if (triedToBecomeMaleAlpha && dispersionProbability <= solitaryDispersionChance) {
+                    disperse();
+                }
+            }
+        }
+
+        return dominationHowl;
+    }
+
+    /**
+     * Emits a submission howl in response to a domination howl from {@code dominantWerewolf}.
+     */
+    public Howl howlSubmission(Werewolf dominantWerewolf) {
+        if (!canHowl()) {
+            throw new IllegalStateException("Only a living werewolf in wolf form can howl");
+        }
+        if (dominantWerewolf == null || dominantWerewolf == this) {
+            throw new IllegalArgumentException("Submission howl must address another werewolf");
+        }
+        if (!pendingDominationChallengers.remove(dominantWerewolf)) {
+            throw new IllegalStateException("Submission howl can only be emitted in response to a domination howl");
+        }
+        return emitHowl(Howl.Type.SUBMISSION, dominantWerewolf, true);
+    }
+
+    /**
+     * Emits an aggression howl either in response to a domination howl from {@code target}
+     * or directed towards an omega ({@link HierarchyRank#OMEGA}) werewolf.
+     */
+    public Howl howlAggression(Werewolf target) {
+        if (!canHowl()) {
+            throw new IllegalStateException("Only a living werewolf in wolf form can howl");
+        }
+        if (target == null || target == this) {
+            throw new IllegalArgumentException("Aggression howl must target another werewolf");
+        }
+        boolean inResponseToDomination = pendingDominationChallengers.remove(target);
+        boolean towardsOmega = target.getDominationRank() == HierarchyRank.OMEGA;
+        if (!inResponseToDomination && !towardsOmega) {
+            throw new IllegalArgumentException(
+                    "Aggression howl can only be emitted in response to a domination howl or towards an omega werewolf"
+            );
+        }
+        return emitHowl(Howl.Type.AGGRESSION, target, inResponseToDomination);
     }
 }

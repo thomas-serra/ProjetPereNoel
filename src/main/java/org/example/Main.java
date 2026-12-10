@@ -13,12 +13,28 @@ import src.village.Place;
 import src.village.SantaClaus;
 import src.village.Zone;
 
+/**
+ * Point d'entrée de l'application : crée le village de Noël et ouvre le menu du Père Noël.
+ */
 public class Main {
+
+    /**
+     * Lance l'application.
+     *
+     * @param args les arguments de la ligne de commande, non utilisés
+     */
     public static void main(String[] args) {
         Zone christmasVillage = createDefaultVillage();
         SantaClaus.getInstance().openMenu(christmasVillage);
     }
 
+    /**
+     * Crée le village de départ : une zone avec deux lieux, la place centrale et le quartier nord,
+     * et leurs bâtiments (bureau de poste, confiserie, tour de l'horloge, maison du Père Noël,
+     * deux chalets, école de magie et enclos à rennes).
+     *
+     * @return la zone du village
+     */
     public static Zone createDefaultVillage() {
         Place centralSquare = new Place("Central Square", 5);
         Place northernDistrict = new Place("Northern District", 5);

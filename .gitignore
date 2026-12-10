@@ -36,3 +36,12 @@ Thumbs.db
 
 # Local agent skills
 skills/
+
+# Docker & Jenkins
+.env
+.env.*
+docker-compose.override.yml
+jenkins_home/
+docker/**/jenkins_home/
+*.log
+

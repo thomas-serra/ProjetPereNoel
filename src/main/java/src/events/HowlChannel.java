@@ -12,24 +12,58 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * Global broadcast channel allowing werewolf howls to be heard from anywhere,
- * regardless of buildings, places, zones, packs, or colonies.
+ * Canal de diffusion qui permet d'entendre les hurlements des loups-garous de n'importe où,
+ * quels que soient les bâtiments, les lieux, les zones, les meutes ou les colonies.
+ * Il n'existe qu'un seul canal (singleton).
  */
 public final class HowlChannel {
+
+    /**
+     * Le seul et unique canal.
+     */
     private static final HowlChannel INSTANCE = new HowlChannel();
 
+    /**
+     * Personnages qui écoutent les hurlements. Les références faibles laissent disparaître un personnage qui ne sert plus.
+     */
     private final List<WeakReference<Character>> listeners = new ArrayList<>();
+
+    /**
+     * Tous les hurlements diffusés jusqu'ici.
+     */
     private final List<Howl> history = new ArrayList<>();
+
+    /**
+     * Hurlements en attente d'envoi, émis pendant l'envoi d'un autre hurlement.
+     */
     private final Deque<Howl> pendingBroadcasts = new ArrayDeque<>();
+
+    /**
+     * Vrai pendant l'envoi d'un hurlement.
+     */
     private boolean broadcasting = false;
 
+    /**
+     * Constructeur privé : il n'y a qu'un seul canal.
+     */
     private HowlChannel() {
     }
 
+    /**
+     * Donne le seul et unique canal.
+     *
+     * @return le canal
+     */
     public static HowlChannel getInstance() {
         return INSTANCE;
     }
 
+    /**
+     * Fait écouter les hurlements à un personnage. L'inscrire deux fois ne change rien.
+     *
+     * @param character le personnage qui écoute
+     * @throws IllegalArgumentException si le personnage est null
+     */
     public void register(Character character) {
         if (character == null) {
             throw new IllegalArgumentException("Character cannot be null");
@@ -46,6 +80,11 @@ public final class HowlChannel {
         listeners.add(new WeakReference<>(character));
     }
 
+    /**
+     * Arrête de faire écouter les hurlements à un personnage.
+     *
+     * @param character le personnage qui n'écoute plus
+     */
     public void unregister(Character character) {
         if (character == null) {
             return;
@@ -56,6 +95,9 @@ public final class HowlChannel {
         });
     }
 
+    /**
+     * Vide le canal : plus aucun auditeur, plus aucun historique.
+     */
     public void reset() {
         listeners.clear();
         history.clear();
@@ -63,10 +105,20 @@ public final class HowlChannel {
         broadcasting = false;
     }
 
+    /**
+     * Donne tous les hurlements diffusés jusqu'ici. La liste ne peut pas être modifiée.
+     *
+     * @return l'historique des hurlements
+     */
     public List<Howl> getHistory() {
         return Collections.unmodifiableList(history);
     }
 
+    /**
+     * Donne les loups-garous vivants qui écoutent les hurlements.
+     *
+     * @return les loups-garous inscrits
+     */
     public List<Werewolf> getRegisteredWerewolves() {
         List<Werewolf> werewolves = new ArrayList<>();
         Iterator<WeakReference<Character>> it = listeners.iterator();
@@ -81,6 +133,13 @@ public final class HowlChannel {
         return werewolves;
     }
 
+    /**
+     * Envoie un hurlement à chaque auditeur, sauf à son émetteur et aux loups-garous morts.
+     * Un hurlement émis pendant l'envoi d'un autre attend son tour, pour que les réponses arrivent dans l'ordre.
+     *
+     * @param howl le hurlement à envoyer
+     * @throws IllegalArgumentException si le hurlement est null
+     */
     public void broadcast(Howl howl) {
         if (howl == null) {
             throw new IllegalArgumentException("Howl cannot be null");

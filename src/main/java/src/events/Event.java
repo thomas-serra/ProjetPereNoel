@@ -3,12 +3,22 @@ package src.events;
 import src.characters.Character;
 
 /**
- * Something that is going to happen in a building.
- * Buildings announce events to the characters subscribed to them.
+ * Quelque chose qui va se passer dans un bâtiment.
+ * Les bâtiments annoncent les événements aux personnages qui y sont abonnés.
  */
 public abstract class Event {
+
+    /**
+     * Nom de l'événement.
+     */
     private final String name;
 
+    /**
+     * Crée un événement.
+     *
+     * @param name le nom de l'événement
+     * @throws IllegalArgumentException si le nom est null ou vide
+     */
     protected Event(String name) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Event name cannot be null or blank");
@@ -16,25 +26,37 @@ public abstract class Event {
         this.name = name;
     }
 
+    /**
+     * Donne le nom de l'événement.
+     *
+     * @return le nom
+     */
     public String getName() {
         return name;
     }
 
     /**
-     * @return a sentence explaining what is going to happen
+     * Décrit l'événement.
+     *
+     * @return une phrase qui explique ce qui va se passer
      */
     public abstract String getDescription();
 
     /**
-     * Effect triggered when a subscribed character perceives this event.
-     * Subclasses can override this hook to modify the perceiving character's state.
+     * Effet déclenché quand un personnage abonné perçoit l'événement.
+     * Les sous-classes peuvent la redéfinir pour modifier l'état du personnage.
      *
-     * @param character the character perceiving the event
+     * @param character le personnage qui perçoit l'événement
      */
     public void onPerceivedBy(Character character) {
-        // No default effect
+        // Aucun effet par défaut
     }
 
+    /**
+     * Donne le nom et la description de l'événement.
+     *
+     * @return l'événement sous forme de texte
+     */
     @Override
     public String toString() {
         return name + ": " + getDescription();

@@ -315,7 +315,7 @@ public class Zone {
             throw new IllegalArgumentException("Scanner and output stream cannot be null");
         }
         advanceTime();
-        SantaClaus.getInstance().openMenu(this, scanner, out, maximumSantaActions);
+        SantaClaus.getInstance().openMenu(getAllBuildings(), scanner, out, maximumSantaActions);
     }
 
     /**
@@ -332,7 +332,7 @@ public class Zone {
             throw new IllegalArgumentException("Scanner and output stream cannot be null");
         }
         advanceTime(random);
-        SantaClaus.getInstance().openMenu(this, scanner, out, maximumSantaActions);
+        SantaClaus.getInstance().openMenu(getAllBuildings(), scanner, out, maximumSantaActions);
     }
 
     /**

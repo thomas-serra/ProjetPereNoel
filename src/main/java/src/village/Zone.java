@@ -9,17 +9,39 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * A geographical zone identified by a name and containing {@link Place}s.
- * All werewolf {@link Pack}s located across the places of a zone belong to the same {@link Colony}.
+ * Zone géographique, identifiée par un nom, qui contient des lieux ({@link Place}).
+ * Toutes les meutes ({@link Pack}) des lieux d'une même zone appartiennent à la même colonie ({@link Colony}).
  */
 public class Zone {
+
+    /**
+     * Nom de la zone.
+     */
     private String name;
+
+    /**
+     * Lieux de la zone.
+     */
     private final List<Place> places = new ArrayList<>();
 
+    /**
+     * Crée une zone sans lieu.
+     *
+     * @param name le nom de la zone
+     * @throws IllegalArgumentException si le nom est null ou vide
+     */
     public Zone(String name) {
         setName(name);
     }
 
+    /**
+     * Crée une zone avec ses premiers lieux.
+     *
+     * @param name le nom de la zone
+     * @param initialPlaces les premiers lieux de la zone
+     * @throws IllegalArgumentException si le nom est vide, si la liste est null,
+     *         ou si un lieu ne peut pas être ajouté
+     */
     public Zone(String name, List<Place> initialPlaces) {
         this(name);
         if (initialPlaces == null) {
@@ -30,10 +52,21 @@ public class Zone {
         }
     }
 
+    /**
+     * Donne le nom de la zone.
+     *
+     * @return le nom
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Change le nom de la zone.
+     *
+     * @param name le nouveau nom
+     * @throws IllegalArgumentException si le nom est null ou vide
+     */
     public void setName(String name) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Zone name cannot be null or blank");
@@ -41,20 +74,38 @@ public class Zone {
         this.name = name;
     }
 
+    /**
+     * Donne les lieux de la zone. La liste ne peut pas être modifiée.
+     *
+     * @return les lieux
+     */
     public List<Place> getPlaces() {
         return Collections.unmodifiableList(places);
     }
 
+    /**
+     * Donne le nombre de lieux de la zone.
+     *
+     * @return le nombre de lieux
+     */
     public int getNbPlaces() {
         return places.size();
     }
 
+    /**
+     * Indique si un lieu fait partie de la zone.
+     *
+     * @param place le lieu cherché
+     * @return vrai s'il fait partie de la zone
+     */
     public boolean containsPlace(Place place) {
         return places.contains(place);
     }
 
     /**
-     * Returns all werewolf {@link Pack}s currently occupying places in this zone.
+     * Donne toutes les meutes ({@link Pack}) qui occupent actuellement un lieu de cette zone.
+     *
+     * @return les meutes de la zone, dans une liste qui ne peut pas être modifiée
      */
     public List<Pack> getPacks() {
         List<Pack> zonePacks = new ArrayList<>();
@@ -67,8 +118,10 @@ public class Zone {
     }
 
     /**
-     * Returns the {@link Colony} to which the packs in this zone belong,
-     * or {@code null} if no colonized pack is present in this zone.
+     * Donne la colonie ({@link Colony}) à laquelle appartiennent les meutes de cette zone,
+     * ou {@code null} si aucune meute de la zone n'a de colonie.
+     *
+     * @return la colonie, ou null
      */
     public Colony getColony() {
         for (Place place : places) {
@@ -80,6 +133,14 @@ public class Zone {
         return null;
     }
 
+    /**
+     * Ajoute un lieu à la zone. Si le lieu a une meute, elle rejoint la colonie de la zone,
+     * ou c'est sa colonie qui accueille les meutes sans colonie de la zone.
+     *
+     * @param place le lieu à ajouter
+     * @throws IllegalArgumentException si le lieu est null, est déjà dans une zone,
+     *         ou a une meute d'une autre colonie que celle de la zone
+     */
     public void addPlace(Place place) {
         if (place == null) {
             throw new IllegalArgumentException("Place cannot be null");
@@ -114,6 +175,12 @@ public class Zone {
         }
     }
 
+    /**
+     * Retire un lieu de la zone.
+     *
+     * @param place le lieu à retirer
+     * @throws IllegalArgumentException si le lieu n'est pas dans la zone
+     */
     public void removePlace(Place place) {
         if (place == null || !places.contains(place)) {
             throw new IllegalArgumentException("This place is not in this zone");
@@ -125,9 +192,10 @@ public class Zone {
     }
 
     /**
-     * Announces an event across every {@link Place} (and its buildings) in this zone.
+     * Annonce un événement dans chaque lieu ({@link Place}) de la zone, et donc dans tous leurs bâtiments.
      *
-     * @param event the event to announce
+     * @param event l'événement à annoncer
+     * @throws IllegalArgumentException si l'événement est null
      */
     public void announceEvent(Event event) {
         if (event == null) {
@@ -138,6 +206,11 @@ public class Zone {
         }
     }
 
+    /**
+     * Donne le nom de la zone et son nombre de lieux.
+     *
+     * @return la zone sous forme de texte
+     */
     @Override
     public String toString() {
         return "Zone{" +

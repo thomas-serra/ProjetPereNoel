@@ -8,21 +8,50 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
+/**
+ * Le Père Noël, qui dirige le village depuis un menu. Il n'existe qu'un seul Père Noël (singleton).
+ * Il peut afficher les bâtiments triés, inspecter un bâtiment, demander son entretien ou sa réparation,
+ * et transférer un personnage d'un bâtiment à un autre.
+ */
 public final class SantaClaus {
 
+    /**
+     * Le seul et unique Père Noël.
+     */
     private static final SantaClaus INSTANCE = new SantaClaus();
 
+    /**
+     * Constructeur privé : il n'y a qu'un seul Père Noël.
+     */
     private SantaClaus() {
     }
 
+    /**
+     * Donne le seul et unique Père Noël.
+     *
+     * @return le Père Noël
+     */
     public static SantaClaus getInstance() {
         return INSTANCE;
     }
 
+    /**
+     * Inspecte un bâtiment et affiche dans la console ses caractéristiques et celles de ses personnages.
+     *
+     * @param building le bâtiment à inspecter
+     * @throws IllegalArgumentException si le bâtiment est null
+     */
     public void inspectBuilding(Building building) {
         inspectBuilding(building, System.out);
     }
 
+    /**
+     * Inspecte un bâtiment et affiche ses caractéristiques et celles de ses personnages.
+     *
+     * @param building le bâtiment à inspecter
+     * @param out la sortie où afficher le résultat
+     * @throws IllegalArgumentException si le bâtiment ou la sortie est null
+     */
     public void inspectBuilding(Building building, PrintStream out) {
         if (building == null) {
             throw new IllegalArgumentException("Building cannot be null");
@@ -39,6 +68,12 @@ public final class SantaClaus {
         }
     }
 
+    /**
+     * Demande l'entretien d'un bâtiment, pour améliorer sa propreté.
+     *
+     * @param building le bâtiment à entretenir
+     * @throws IllegalArgumentException si le bâtiment est null ou déjà propre
+     */
     public void requestMaintenance(Building building) {
         if (building == null) {
             throw new IllegalArgumentException("Building cannot be null");
@@ -46,6 +81,12 @@ public final class SantaClaus {
         building.maintainBuilding();
     }
 
+    /**
+     * Demande la réparation d'un bâtiment, pour améliorer sa durabilité.
+     *
+     * @param building le bâtiment à réparer
+     * @throws IllegalArgumentException si le bâtiment est null ou déjà au maximum de sa durabilité
+     */
     public void requestRepair(Building building) {
         if (building == null) {
             throw new IllegalArgumentException("Building cannot be null");
@@ -53,6 +94,15 @@ public final class SantaClaus {
         building.repairBuilding();
     }
 
+    /**
+     * Transfère un personnage d'un bâtiment à un autre.
+     *
+     * @param character le personnage à transférer
+     * @param origin le bâtiment où se trouve le personnage
+     * @param destination le bâtiment où il doit aller
+     * @throws IllegalArgumentException si les deux bâtiments sont les mêmes, si le personnage n'est pas
+     *         dans le bâtiment de départ, ou si le bâtiment d'arrivée le refuse
+     */
     public void transferCharacter(Character character, Building origin, Building destination) {
         if (origin == destination || !origin.getLstCharacters().contains(character)) {
             throw new IllegalArgumentException("This character cannot be transferred");
@@ -64,10 +114,15 @@ public final class SantaClaus {
     }
 
     /**
-     * Compares two buildings by:
-     * 1. Alphabetical order of name (case-insensitive, then exact case),
-     * 2. Cleanliness degree ascending (dirtiest first),
-     * 3. Durability ascending (weakest first).
+     * Compare deux bâtiments selon :
+     * 1. l'ordre alphabétique du nom (sans tenir compte des majuscules, puis en en tenant compte),
+     * 2. le degré de propreté croissant (le plus sale d'abord),
+     * 3. la durabilité croissante (le plus fragile d'abord).
+     *
+     * @param first le premier bâtiment
+     * @param second le second bâtiment
+     * @return un nombre négatif si le premier vient avant, positif s'il vient après, 0 s'ils sont à égalité
+     * @throws IllegalArgumentException si l'un des bâtiments est null
      */
     public static int compareBuildings(Building first, Building second) {
         if (first == null || second == null) {
@@ -89,7 +144,10 @@ public final class SantaClaus {
     }
 
     /**
-     * Sorts the given mutable list of buildings in place using Quicksort.
+     * Trie sur place la liste de bâtiments donnée, avec le tri rapide (Quicksort).
+     *
+     * @param buildings la liste à trier, qui doit pouvoir être modifiée
+     * @throws IllegalArgumentException si la liste est null ou contient null
      */
     public void quickSortBuildings(List<Building> buildings) {
         validateBuildingList(buildings);
@@ -100,8 +158,12 @@ public final class SantaClaus {
     }
 
     /**
-     * Returns a new list containing the buildings sorted by Quicksort
-     * (alphabetical name, then cleanliness ascending, then durability ascending).
+     * Donne une nouvelle liste avec les bâtiments triés par le tri rapide
+     * (nom dans l'ordre alphabétique, puis propreté croissante, puis durabilité croissante).
+     *
+     * @param buildings les bâtiments à trier, qui ne sont pas modifiés
+     * @return les bâtiments triés
+     * @throws IllegalArgumentException si la liste est null ou contient null
      */
     public List<Building> getSortedBuildings(List<Building> buildings) {
         validateBuildingList(buildings);
@@ -110,6 +172,13 @@ public final class SantaClaus {
         return sorted;
     }
 
+    /**
+     * Donne les bâtiments d'un lieu, triés.
+     *
+     * @param place le lieu
+     * @return les bâtiments du lieu, triés
+     * @throws IllegalArgumentException si le lieu est null
+     */
     public List<Building> getSortedBuildings(Place place) {
         if (place == null) {
             throw new IllegalArgumentException("Place cannot be null");
@@ -117,6 +186,13 @@ public final class SantaClaus {
         return getSortedBuildings(place.getBuildings());
     }
 
+    /**
+     * Donne les bâtiments de tous les lieux d'une zone, triés.
+     *
+     * @param zone la zone
+     * @return les bâtiments de la zone, triés
+     * @throws IllegalArgumentException si la zone est null
+     */
     public List<Building> getSortedBuildings(Zone zone) {
         if (zone == null) {
             throw new IllegalArgumentException("Zone cannot be null");
@@ -128,6 +204,13 @@ public final class SantaClaus {
         return getSortedBuildings(allBuildings);
     }
 
+    /**
+     * Met en forme les caractéristiques des bâtiments triés, un bâtiment numéroté par ligne.
+     *
+     * @param buildings les bâtiments à afficher
+     * @return le texte à afficher
+     * @throws IllegalArgumentException si la liste est null ou contient null
+     */
     public String formatSortedBuildingsCharacteristics(List<Building> buildings) {
         List<Building> sorted = getSortedBuildings(buildings);
         if (sorted.isEmpty()) {
@@ -141,10 +224,23 @@ public final class SantaClaus {
         return sb.toString();
     }
 
+    /**
+     * Affiche dans la console les caractéristiques des bâtiments triés.
+     *
+     * @param buildings les bâtiments à afficher
+     * @throws IllegalArgumentException si la liste est null ou contient null
+     */
     public void displaySortedBuildingsCharacteristics(List<Building> buildings) {
         displaySortedBuildingsCharacteristics(buildings, System.out);
     }
 
+    /**
+     * Affiche les caractéristiques des bâtiments triés.
+     *
+     * @param buildings les bâtiments à afficher
+     * @param out la sortie où afficher le résultat
+     * @throws IllegalArgumentException si la sortie est null, ou si la liste est null ou contient null
+     */
     public void displaySortedBuildingsCharacteristics(List<Building> buildings, PrintStream out) {
         if (out == null) {
             throw new IllegalArgumentException("Output stream cannot be null");
@@ -152,6 +248,12 @@ public final class SantaClaus {
         out.print(formatSortedBuildingsCharacteristics(buildings));
     }
 
+    /**
+     * Ouvre le menu du Père Noël pour tous les bâtiments d'une zone, dans la console.
+     *
+     * @param zone la zone dont on gère les bâtiments
+     * @throws IllegalArgumentException si la zone est null
+     */
     public void openMenu(Zone zone) {
         if (zone == null) {
             throw new IllegalArgumentException("Zone cannot be null");
@@ -163,10 +265,26 @@ public final class SantaClaus {
         openMenu(allBuildings);
     }
 
+    /**
+     * Ouvre le menu du Père Noël pour une liste de bâtiments, dans la console.
+     *
+     * @param buildings les bâtiments à gérer
+     * @throws IllegalArgumentException si la liste est null ou contient null
+     */
     public void openMenu(List<Building> buildings) {
         openMenu(buildings, new Scanner(System.in), System.out);
     }
 
+    /**
+     * Ouvre le menu du Père Noël. Il se répète jusqu'au choix 0 ou jusqu'à la fin de l'entrée :
+     * 1 affiche les bâtiments triés, 2 inspecte un bâtiment, 3 l'entretient, 4 le répare,
+     * 5 transfère un personnage, 0 quitte.
+     *
+     * @param buildings les bâtiments à gérer
+     * @param scanner l'entrée où lire les choix
+     * @param out la sortie où afficher le menu
+     * @throws IllegalArgumentException si un paramètre est null, ou si la liste contient null
+     */
     public void openMenu(List<Building> buildings, Scanner scanner, PrintStream out) {
         validateBuildingList(buildings);
         if (scanner == null) {
@@ -233,6 +351,14 @@ public final class SantaClaus {
         }
     }
 
+    /**
+     * Choix 5 du menu : fait choisir le bâtiment de départ, le personnage, puis le bâtiment d'arrivée,
+     * et transfère le personnage. Un transfert impossible affiche un message au lieu d'arrêter le menu.
+     *
+     * @param buildings les bâtiments parmi lesquels choisir
+     * @param scanner l'entrée où lire les choix
+     * @param out la sortie où afficher les messages
+     */
     private void transferCharacterFromMenu(List<Building> buildings, Scanner scanner, PrintStream out) {
         Building origin = selectBuildingFromMenu(buildings, scanner, out);
         if (origin == null) {
@@ -254,6 +380,14 @@ public final class SantaClaus {
         }
     }
 
+    /**
+     * Fait choisir un personnage d'un bâtiment par son numéro.
+     *
+     * @param building le bâtiment où choisir
+     * @param scanner l'entrée où lire le numéro
+     * @param out la sortie où afficher la liste
+     * @return le personnage choisi, ou null si le bâtiment est vide ou si le numéro n'est pas valide
+     */
     private Character selectCharacterFromMenu(Building building, Scanner scanner, PrintStream out) {
         List<Character> characters = building.getLstCharacters();
         if (characters.isEmpty()) {
@@ -281,6 +415,14 @@ public final class SantaClaus {
         }
     }
 
+    /**
+     * Affiche les bâtiments triés et en fait choisir un par son numéro.
+     *
+     * @param buildings les bâtiments parmi lesquels choisir
+     * @param scanner l'entrée où lire le numéro
+     * @param out la sortie où afficher la liste
+     * @return le bâtiment choisi, ou null s'il n'y a aucun bâtiment ou si le numéro n'est pas valide
+     */
     private Building selectBuildingFromMenu(List<Building> buildings, Scanner scanner, PrintStream out) {
         List<Building> sorted = getSortedBuildings(buildings);
         if (sorted.isEmpty()) {
@@ -306,6 +448,12 @@ public final class SantaClaus {
         }
     }
 
+    /**
+     * Vérifie que la liste de bâtiments existe et ne contient pas null.
+     *
+     * @param buildings la liste à vérifier
+     * @throws IllegalArgumentException si la liste est null ou contient null
+     */
     private void validateBuildingList(List<Building> buildings) {
         if (buildings == null) {
             throw new IllegalArgumentException("Buildings list cannot be null");
@@ -317,6 +465,13 @@ public final class SantaClaus {
         }
     }
 
+    /**
+     * Tri rapide récursif d'une partie de la liste, entre deux positions.
+     *
+     * @param buildings la liste à trier
+     * @param low la première position de la partie à trier
+     * @param high la dernière position de la partie à trier
+     */
     private void quickSort(List<Building> buildings, int low, int high) {
         if (low < high) {
             int partitionIndex = partition(buildings, low, high);
@@ -325,6 +480,15 @@ public final class SantaClaus {
         }
     }
 
+    /**
+     * Partition de Hoare : place à gauche les bâtiments qui viennent avant le pivot (pris au milieu)
+     * et à droite ceux qui viennent après.
+     *
+     * @param buildings la liste à partitionner
+     * @param low la première position de la partie
+     * @param high la dernière position de la partie
+     * @return la position qui sépare les deux parties
+     */
     private int partition(List<Building> buildings, int low, int high) {
         Building pivot = buildings.get(low + (high - low) / 2);
         int i = low - 1;

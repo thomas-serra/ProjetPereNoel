@@ -7,31 +7,42 @@ import src.buildings.Enclosure;
 import src.buildings.HouseOfSantaClaus;
 import src.buildings.MagicSchool;
 import src.buildings.PostOffice;
+import src.buildings.Reserve;
+import src.buildings.Workshop;
 import src.characters.Character;
+import src.characters.creatures.LivingSnowman;
+import src.characters.creatures.NorthSpirit;
 import src.characters.creatures.Reindeer;
+import src.characters.humanoids.ChristmasFairy;
+import src.characters.humanoids.Pixie;
+import src.characters.humanoids.PostmasterElf;
+import src.characters.humanoids.VisitingChild;
+import src.modules.Food;
 import src.village.Place;
-import src.village.SantaClaus;
 import src.village.Zone;
 
+import java.util.List;
+
 /**
- * Point d'entrée de l'application : crée le village de Noël et ouvre le menu du Père Noël.
+ * Point d'entrée de l'application : crée le village de Noël et lance une partie.
  */
 public class Main {
 
     /**
-     * Lance l'application.
+     * Lance une partie complète dans la console.
      *
      * @param args les arguments de la ligne de commande, non utilisés
      */
     public static void main(String[] args) {
         Zone christmasVillage = createDefaultVillage();
-        christmasVillage.runMainLoop();
+        christmasVillage.play();
     }
 
     /**
-     * Crée le village de départ : une zone avec deux lieux, la place centrale et le quartier nord,
-     * et leurs bâtiments (bureau de poste, confiserie, tour de l'horloge, maison du Père Noël,
-     * deux chalets, école de magie et enclos à rennes).
+     * Crée le village de départ : une zone avec deux lieux, la place centrale et le quartier nord.
+     * La place centrale contient le bureau de poste, la confiserie, la tour de l'horloge, la maison du Père Noël
+     * et une réserve de nourriture ; le quartier nord contient deux chalets, l'école de magie, l'enclos à rennes
+     * et l'atelier. Onze personnages sont déjà installés dans les bâtiments.
      *
      * @return la zone du village
      */
@@ -79,15 +90,38 @@ public class Main {
         santaHouse.setCleanlinessDegree(100.0);
         santaHouse.setDurability(100.0);
 
+        Reserve reserve = new Reserve(80f, 100, List.of(Food.COOKIE, Food.HOT_CHOCOLATE, Food.CANDY_CANE), 10);
+        reserve.setName("Reserve");
+        reserve.setDurability(90.0);
+
+        Workshop workshop = new Workshop(120f, 6);
+        workshop.setName("Workshop");
+        workshop.setCleanlinessDegree(70.0);
+        workshop.setDurability(75.0);
+
         centralSquare.addBuilding(postOffice);
         centralSquare.addBuilding(confectionery);
         centralSquare.addBuilding(clockTower);
         centralSquare.addBuilding(santaHouse);
+        centralSquare.addBuilding(reserve);
 
         northernDistrict.addBuilding(chaletNorth);
         northernDistrict.addBuilding(chaletSouth);
         northernDistrict.addBuilding(magicSchool);
         northernDistrict.addBuilding(reindeerEnclosure);
+        northernDistrict.addBuilding(workshop);
+
+        workshop.welcomeCharacter(new Pixie("Pip", Character.Sex.MALE, 312));
+        workshop.welcomeCharacter(new ChristmasFairy("Holly", Character.Sex.FEMALE, 150));
+        postOffice.welcomeCharacter(new PostmasterElf("Felix", Character.Sex.MALE, 480));
+        magicSchool.welcomeCharacter(new Pixie("Jingle", Character.Sex.FEMALE, 205));
+        magicSchool.welcomeCharacter(new NorthSpirit("Aurora", Character.Sex.FEMALE, 1000));
+        confectionery.welcomeCharacter(new VisitingChild("Lea", Character.Sex.FEMALE, 7));
+        confectionery.welcomeCharacter(new LivingSnowman("Frosty", Character.Sex.MALE, 1));
+        reindeerEnclosure.welcomeCharacter(new Reindeer("Comet", Character.Sex.FEMALE, 8));
+        reindeerEnclosure.welcomeCharacter(new Reindeer("Dasher", Character.Sex.MALE, 9));
+        chaletNorth.welcomeCharacter(new PostmasterElf("Bernard", Character.Sex.MALE, 520));
+        chaletSouth.welcomeCharacter(new ChristmasFairy("Noelle", Character.Sex.FEMALE, 180));
 
         Zone village = new Zone("Christmas Village");
         village.addPlace(centralSquare);

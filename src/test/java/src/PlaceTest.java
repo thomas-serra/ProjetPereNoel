@@ -13,8 +13,18 @@ import src.village.Place;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Tests des limites d'un lieu : 1000 m² de bâtiments et 50 personnages au plus.
+ * Les limites sont des constantes de {@code Place} ({@code MAXIMUM_SURFACE}, {@code MAXIMUM_CHARACTERS}).
+ */
 class PlaceTest {
 
+    /**
+     * Vérifie que l'affichage d'un lieu montre ses bâtiments, ses personnages, ses limites,
+     * et que le Père Noël n'est pas arrivé s'il n'a pas sa maison.
+     * La présence du Père Noël n'est pas un attribut, elle est déduite de la présence de sa maison ;
+     * le test vérifie que l'affichage utilise bien cette déduction.
+     */
     @Test
     void displaysVillageBuildingsCharactersLimitsAndMissingSanta() {
         Place village = new Place("Village de Noël", 2);
@@ -33,6 +43,10 @@ class PlaceTest {
         assertTrue(display.contains("Le père noël n'est pas arrivé"));
     }
 
+    /**
+     * Vérifie qu'un bâtiment est refusé si la superficie totale dépasserait 1000 m².
+     * La superficie est vérifiée avant l'ajout, pour que le lieu ne soit jamais dans un état faux.
+     */
     @Test
     void refusesBuildingsThatExceedTheMaximumCombinedSurface() {
         Place village = new Place("Village de Noël", 2);
@@ -41,6 +55,11 @@ class PlaceTest {
         assertThrows(IllegalArgumentException.class, () -> village.addBuilding(new Building(401f, 10)));
     }
 
+    /**
+     * Vérifie que le 51e personnage est refusé.
+     * Les personnages sont comptés dans un {@code LinkedHashSet}, pour ne pas compter deux fois le même ;
+     * le test vérifie que la limite tombe au bon personnage.
+     */
     @Test
     void refusesTheFiftyFirstCharacterInTheVillage() {
         Place village = new Place("Village de Noël", 1);
@@ -55,6 +74,11 @@ class PlaceTest {
                 () -> hall.welcomeCharacter(new Character("Personnage50", Sex.MALE, 20)));
     }
 
+    /**
+     * Vérifie qu'une meute ne peut ni accueillir un nouveau membre ni un bébé quand le lieu est plein.
+     * La meute demande à son lieu de vérifier la place avant d'ajouter un loup-garou,
+     * car les loups-garous comptent aussi dans la limite.
+     */
     @Test
     void refusesNewPackMembersWhenTheVillageIsFull() {
         Place village = new Place("Village de Noël", 1);

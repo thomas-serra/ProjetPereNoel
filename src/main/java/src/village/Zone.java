@@ -17,17 +17,39 @@ import java.io.PrintStream;
 import java.util.Scanner;
 
 /**
- * A geographical zone identified by a name and containing {@link Place}s.
- * All werewolf {@link Pack}s located across the places of a zone belong to the same {@link Colony}.
+ * Zone géographique, identifiée par un nom, qui contient des lieux ({@link Place}).
+ * Toutes les meutes ({@link Pack}) des lieux d'une même zone appartiennent à la même colonie ({@link Colony}).
  */
 public class Zone {
+
+    /**
+     * Nom de la zone.
+     */
     private String name;
+
+    /**
+     * Lieux de la zone.
+     */
     private final List<Place> places = new ArrayList<>();
 
+    /**
+     * Crée une zone sans lieu.
+     *
+     * @param name le nom de la zone
+     * @throws IllegalArgumentException si le nom est null ou vide
+     */
     public Zone(String name) {
         setName(name);
     }
 
+    /**
+     * Crée une zone avec ses premiers lieux.
+     *
+     * @param name le nom de la zone
+     * @param initialPlaces les premiers lieux de la zone
+     * @throws IllegalArgumentException si le nom est vide, si la liste est null,
+     *         ou si un lieu ne peut pas être ajouté
+     */
     public Zone(String name, List<Place> initialPlaces) {
         this(name);
         if (initialPlaces == null) {
@@ -38,10 +60,21 @@ public class Zone {
         }
     }
 
+    /**
+     * Donne le nom de la zone.
+     *
+     * @return le nom
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Change le nom de la zone.
+     *
+     * @param name le nouveau nom
+     * @throws IllegalArgumentException si le nom est null ou vide
+     */
     public void setName(String name) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Zone name cannot be null or blank");
@@ -49,20 +82,38 @@ public class Zone {
         this.name = name;
     }
 
+    /**
+     * Donne les lieux de la zone. La liste ne peut pas être modifiée.
+     *
+     * @return les lieux
+     */
     public List<Place> getPlaces() {
         return Collections.unmodifiableList(places);
     }
 
+    /**
+     * Donne le nombre de lieux de la zone.
+     *
+     * @return le nombre de lieux
+     */
     public int getNbPlaces() {
         return places.size();
     }
 
+    /**
+     * Indique si un lieu fait partie de la zone.
+     *
+     * @param place le lieu cherché
+     * @return vrai s'il fait partie de la zone
+     */
     public boolean containsPlace(Place place) {
         return places.contains(place);
     }
 
     /**
-     * Returns all werewolf {@link Pack}s currently occupying places in this zone.
+     * Donne toutes les meutes ({@link Pack}) qui occupent actuellement un lieu de cette zone.
+     *
+     * @return les meutes de la zone, dans une liste qui ne peut pas être modifiée
      */
     public List<Pack> getPacks() {
         List<Pack> zonePacks = new ArrayList<>();
@@ -75,8 +126,10 @@ public class Zone {
     }
 
     /**
-     * Returns the {@link Colony} to which the packs in this zone belong,
-     * or {@code null} if no colonized pack is present in this zone.
+     * Donne la colonie ({@link Colony}) à laquelle appartiennent les meutes de cette zone,
+     * ou {@code null} si aucune meute de la zone n'a de colonie.
+     *
+     * @return la colonie, ou null
      */
     public Colony getColony() {
         for (Place place : places) {
@@ -88,6 +141,14 @@ public class Zone {
         return null;
     }
 
+    /**
+     * Ajoute un lieu à la zone. Si le lieu a une meute, elle rejoint la colonie de la zone,
+     * ou c'est sa colonie qui accueille les meutes sans colonie de la zone.
+     *
+     * @param place le lieu à ajouter
+     * @throws IllegalArgumentException si le lieu est null, est déjà dans une zone,
+     *         ou a une meute d'une autre colonie que celle de la zone
+     */
     public void addPlace(Place place) {
         if (place == null) {
             throw new IllegalArgumentException("Place cannot be null");
@@ -122,6 +183,12 @@ public class Zone {
         }
     }
 
+    /**
+     * Retire un lieu de la zone.
+     *
+     * @param place le lieu à retirer
+     * @throws IllegalArgumentException si le lieu n'est pas dans la zone
+     */
     public void removePlace(Place place) {
         if (place == null || !places.contains(place)) {
             throw new IllegalArgumentException("This place is not in this zone");
@@ -133,9 +200,10 @@ public class Zone {
     }
 
     /**
-     * Announces an event across every {@link Place} (and its buildings) in this zone.
+     * Annonce un événement dans chaque lieu ({@link Place}) de la zone, et donc dans tous leurs bâtiments.
      *
-     * @param event the event to announce
+     * @param event l'événement à annoncer
+     * @throws IllegalArgumentException si l'événement est null
      */
     public void announceEvent(Event event) {
         if (event == null) {
@@ -147,14 +215,22 @@ public class Zone {
     }
 
     /**
-     * Runs one complete time interval of the village simulation.
-     * Random changes are deliberately best-effort: a random reserve or
-     * character can remain unchanged when no suitable target exists.
+     * Fait passer une unité de temps complète dans le village : des personnages ont plus faim,
+     * sont plus fatigués ou perdent de la magie, des bâtiments se salissent, des réserves se remplissent,
+     * et une rencontre funèbre peut être annoncée. Les changements sont tirés au hasard : une réserve
+     * ou un personnage peut rester inchangé s'il n'y a pas de cible possible.
      */
     public void advanceTime() {
         advanceTime(new Random());
     }
 
+    /**
+     * Fait passer une unité de temps complète, avec un générateur aléatoire donné.
+     * Donner le générateur permet de tester la simulation sans dépendre du hasard.
+     *
+     * @param random le générateur aléatoire
+     * @throws IllegalArgumentException si le générateur est null
+     */
     public void advanceTime(Random random) {
         if (random == null) {
             throw new IllegalArgumentException("Random generator cannot be null");
@@ -205,7 +281,7 @@ public class Zone {
                         try {
                             reserve.addFood(food, 1 + random.nextInt(10));
                         } catch (IllegalArgumentException ignored) {
-                            // Capacity can be reached naturally; leave the reserve unchanged.
+                            // La capacité peut être atteinte : on laisse alors la réserve telle quelle.
                         }
                     }
                 }
@@ -219,13 +295,21 @@ public class Zone {
     }
 
     /**
-     * Convenience aliases for applications that call the principal village loop
-     * with a different name.
+     * Lance un tour de la boucle principale du village dans la console : le temps avance,
+     * puis le menu du Père Noël s'ouvre, avec 5 actions au plus.
      */
     public void runMainLoop() {
         runMainLoop(new Scanner(System.in), System.out, 5);
     }
 
+    /**
+     * Lance un tour de la boucle principale du village, avec une entrée et une sortie données.
+     *
+     * @param scanner l'entrée où lire les choix
+     * @param out la sortie où afficher le menu
+     * @param maximumSantaActions le nombre maximal d'actions du Père Noël
+     * @throws IllegalArgumentException si l'entrée ou la sortie est null
+     */
     public void runMainLoop(Scanner scanner, PrintStream out, int maximumSantaActions) {
         if (scanner == null || out == null) {
             throw new IllegalArgumentException("Scanner and output stream cannot be null");
@@ -234,6 +318,15 @@ public class Zone {
         SantaClaus.getInstance().openMenu(getAllBuildings(), scanner, out, maximumSantaActions);
     }
 
+    /**
+     * Lance un tour de la boucle principale du village, avec un générateur aléatoire, une entrée et une sortie données.
+     *
+     * @param random le générateur aléatoire
+     * @param scanner l'entrée où lire les choix
+     * @param out la sortie où afficher le menu
+     * @param maximumSantaActions le nombre maximal d'actions du Père Noël
+     * @throws IllegalArgumentException si l'entrée ou la sortie est null
+     */
     public void runMainLoop(Random random, Scanner scanner, PrintStream out, int maximumSantaActions) {
         if (scanner == null || out == null) {
             throw new IllegalArgumentException("Scanner and output stream cannot be null");
@@ -242,14 +335,25 @@ public class Zone {
         SantaClaus.getInstance().openMenu(getAllBuildings(), scanner, out, maximumSantaActions);
     }
 
+    /**
+     * Lance un tour de la boucle principale du village (comme {@link #runMainLoop()}).
+     */
     public void run() {
         runMainLoop();
     }
 
+    /**
+     * Fait passer une unité de temps (comme {@link #advanceTime()}).
+     */
     public void simulateTimeStep() {
         advanceTime();
     }
 
+    /**
+     * Donne tous les bâtiments de tous les lieux de la zone. La liste ne peut pas être modifiée.
+     *
+     * @return les bâtiments de la zone
+     */
     public List<Building> getAllBuildings() {
         List<Building> buildings = new ArrayList<>();
         for (Place place : places) {
@@ -258,6 +362,11 @@ public class Zone {
         return Collections.unmodifiableList(buildings);
     }
 
+    /**
+     * Donne tous les personnages de tous les lieux de la zone. La liste ne peut pas être modifiée.
+     *
+     * @return les personnages de la zone
+     */
     public List<Character> getAllCharacters() {
         List<Character> characters = new ArrayList<>();
         for (Place place : places) {
@@ -266,6 +375,11 @@ public class Zone {
         return Collections.unmodifiableList(characters);
     }
 
+    /**
+     * Donne le nom de la zone et son nombre de lieux.
+     *
+     * @return la zone sous forme de texte
+     */
     @Override
     public String toString() {
         return "Zone{" +

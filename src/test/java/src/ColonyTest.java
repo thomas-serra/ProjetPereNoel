@@ -15,6 +15,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests des colonies de meutes : toutes les meutes d'une même zone appartiennent à la même colonie,
+ * une meute vit dans un seul lieu, et un lieu a au plus une meute.
+ * La colonie d'une zone n'est pas gardée dans un attribut : elle est déduite des meutes de ses lieux.
+ */
 class ColonyTest {
 
     private Pack pack1;
@@ -35,6 +40,9 @@ class ColonyTest {
         return new Pack(packName, new AlphaCouple(male, female));
     }
 
+    /**
+     * Crée les zones, les lieux, les meutes et les colonies utilisés par les tests.
+     */
     @BeforeEach
     void setUp() {
         pack1 = createPack("SnowWolves", "Fenrir", "Luna");
@@ -54,6 +62,10 @@ class ColonyTest {
         northZone.addPlace(plainPlace);
     }
 
+    /**
+     * Vérifie qu'une colonie contient ses meutes et qu'une meute ne peut pas appartenir à deux colonies.
+     * La meute garde une seule référence vers sa colonie ; {@code addPack()} refuse une meute qui en a déjà une autre.
+     */
     @Test
     void testColonyContainsPacksAndPreventsBelongingToTwoColonies() {
         northColony.addPack(pack1);
@@ -66,10 +78,14 @@ class ColonyTest {
         assertSame(northColony, pack2.getColony());
         assertEquals(4, northColony.getAllWerewolves().size());
 
-        // A pack cannot belong to two colonies at once
+        // Une meute ne peut pas appartenir à deux colonies à la fois
         assertThrows(IllegalArgumentException.class, () -> southColony.addPack(pack1));
     }
 
+    /**
+     * Vérifie qu'une meute ne peut être que dans un seul lieu à la fois.
+     * Le lien est gardé des deux côtés (le lieu connaît la meute, la meute connaît son lieu) ; les deux doivent rester d'accord.
+     */
     @Test
     void testPackCanOnlyBeInOnePlaceAtATime() {
         valleyPlace.addPack(pack1);
@@ -78,11 +94,11 @@ class ColonyTest {
         assertSame(pack1, valleyPlace.getPack());
         assertTrue(valleyPlace.hasPack());
 
-        // Trying to place the same pack in a second place without leaving fails
+        // Essayer de mettre la même meute dans un deuxième lieu sans quitter le premier échoue
         assertThrows(IllegalArgumentException.class, () -> ridgePlace.addPack(pack1));
         assertThrows(IllegalArgumentException.class, () -> pack1.setPlace(ridgePlace));
 
-        // Moving cleanly via moveToPlace detaches from the old place and attaches to the new place
+        // Se déplacer avec moveToPlace détache bien de l'ancien lieu et rattache au nouveau
         pack1.moveToPlace(ridgePlace);
         assertNull(valleyPlace.getPack());
         assertFalse(valleyPlace.hasPack());
@@ -90,6 +106,10 @@ class ColonyTest {
         assertSame(pack1, ridgePlace.getPack());
     }
 
+    /**
+     * Vérifie qu'un lieu qui a déjà une meute refuse une deuxième meute.
+     * Le lieu n'a qu'un seul attribut {@code pack}, et pas une liste ; une deuxième meute écraserait la première.
+     */
     @Test
     void testPlaceCannotContainASecondPack() {
         northColony.addPack(pack1);
@@ -97,7 +117,7 @@ class ColonyTest {
 
         valleyPlace.addPack(pack1);
 
-        // Even a pack from the SAME colony cannot share the same place
+        // Même une meute de la MÊME colonie ne peut pas partager le même lieu
         assertThrows(IllegalArgumentException.class, () -> valleyPlace.addPack(pack2));
         assertThrows(IllegalArgumentException.class, () -> pack2.setPlace(valleyPlace));
         assertThrows(IllegalArgumentException.class, () -> pack2.moveToPlace(valleyPlace));
@@ -105,6 +125,10 @@ class ColonyTest {
         assertNull(pack2.getPlace());
     }
 
+    /**
+     * Vérifie que des meutes de la même colonie peuvent occuper des lieux différents de la même zone.
+     * C'est le cas normal ; le test vérifie que les contrôles ne refusent pas une situation correcte.
+     */
     @Test
     void testPacksOfSameColonyCanOccupyDifferentPlacesInSameZone() {
         northColony.addPack(pack1);
@@ -117,6 +141,10 @@ class ColonyTest {
         assertEquals(List.of(pack1, pack2), northZone.getPacks());
     }
 
+    /**
+     * Vérifie qu'une meute d'une autre colonie ne peut pas s'installer dans un lieu de la zone.
+     * {@code Place.addPack()} compare la colonie de la meute avec celle de la zone avant de l'installer.
+     */
     @Test
     void testPackFromAnotherColonyCannotEnterSameZoneViaPlace() {
         northColony.addPack(pack1);
@@ -124,13 +152,17 @@ class ColonyTest {
 
         valleyPlace.addPack(pack1);
 
-        // rivalPack belongs to southColony -> forbidden in northZone!
+        // rivalPack appartient à southColony -> interdite dans northZone !
         assertThrows(IllegalArgumentException.class, () -> ridgePlace.addPack(rivalPack));
         assertThrows(IllegalArgumentException.class, () -> rivalPack.setPlace(ridgePlace));
         assertNull(rivalPack.getPlace());
         assertNull(ridgePlace.getPack());
     }
 
+    /**
+     * Vérifie qu'on ne peut pas ajouter à la zone un lieu qui a une meute d'une autre colonie.
+     * Une meute peut entrer par plusieurs chemins ; la même vérification est faite aussi dans {@code Zone.addPlace()}.
+     */
     @Test
     void testPackFromAnotherColonyCannotEnterSameZoneViaAddPlaceToZone() {
         northColony.addPack(pack1);
@@ -141,42 +173,54 @@ class ColonyTest {
         Place externalPlace = new Place("Border Woods", 2);
         externalPlace.addPack(rivalPack);
 
-        // Adding a place containing a rival colony's pack into northZone is forbidden
+        // Ajouter à northZone un lieu qui contient une meute d'une colonie rivale est interdit
         assertThrows(IllegalArgumentException.class, () -> northZone.addPlace(externalPlace));
         assertFalse(northZone.containsPlace(externalPlace));
         assertNull(externalPlace.getZone());
     }
 
+    /**
+     * Vérifie qu'une colonie ne peut pas prendre une meute qui se trouve dans la zone d'une autre colonie.
+     * Troisième chemin possible, contrôlé dans {@code Colony.addPack()}.
+     */
     @Test
     void testPackFromAnotherColonyCannotBeCreatedInSameZoneViaColonyAddPack() {
-        // Both packs placed in northZone before any colony is assigned
+        // Les deux meutes sont placées dans northZone avant de recevoir une colonie
         valleyPlace.addPack(pack1);
         ridgePlace.addPack(pack2);
 
-        // Assigning pack1 to northColony enrolls all packs in northZone into northColony
+        // Donner pack1 à northColony fait entrer toutes les meutes de northZone dans northColony
         northColony.addPack(pack1);
 
         assertSame(northColony, pack1.getColony());
         assertSame(northColony, pack2.getColony());
         assertTrue(northColony.containsPack(pack2));
 
-        // Trying to claim pack2 for southColony fails
+        // Essayer de prendre pack2 pour southColony échoue
         assertThrows(IllegalArgumentException.class, () -> southColony.addPack(pack2));
     }
 
+    /**
+     * Vérifie qu'une meute sans colonie qui entre dans une zone rejoint toute seule la colonie de cette zone.
+     * L'ajout se fait automatiquement à l'installation, pour que la règle « une zone = une colonie » reste toujours vraie.
+     */
     @Test
     void testUncolonizedPackEnteringColonizedZoneAutomaticallyJoinsZoneColony() {
         northColony.addPack(pack1);
         valleyPlace.addPack(pack1);
 
-        // pack2 has no colony yet when entering ridgePlace in northZone
+        // pack2 n'a pas encore de colonie quand elle entre dans ridgePlace, dans northZone
         ridgePlace.addPack(pack2);
 
-        // All packs in northZone belong to northColony
+        // Toutes les meutes de northZone appartiennent à northColony
         assertSame(northColony, pack2.getColony());
         assertTrue(northColony.containsPack(pack2));
     }
 
+    /**
+     * Vérifie qu'un déplacement refusé vers la zone d'une autre colonie laisse la meute dans son lieu.
+     * La destination est vérifiée avant de quitter l'ancien lieu, pour qu'une erreur ne laisse pas la meute sans lieu.
+     */
     @Test
     void testFailedMoveToRivalZoneKeepsOriginalPlace() {
         Zone southZone = new Zone("Southern Tundra");
@@ -191,14 +235,18 @@ class ColonyTest {
         valleyPlace.addPack(pack1);
         tundraPlace1.addPack(rivalPack);
 
-        // pack1 (northColony) cannot move into tundraPlace2 (southZone occupied by southColony)
+        // pack1 (northColony) ne peut pas aller dans tundraPlace2 (southZone, occupée par southColony)
         assertThrows(IllegalArgumentException.class, () -> pack1.moveToPlace(tundraPlace2));
 
-        // pack1 remains safely in valleyPlace
+        // pack1 reste bien dans valleyPlace
         assertSame(valleyPlace, pack1.getPlace());
         assertSame(pack1, valleyPlace.getPack());
     }
 
+    /**
+     * Vérifie qu'on ne peut pas retirer une meute de sa colonie tant qu'elle partage une zone avec elle.
+     * Sinon la zone aurait une meute sans colonie à côté d'une meute colonisée, et la règle serait cassée.
+     */
     @Test
     void testCannotRemovePackFromColonyWhileStillSharingZoneWithColony() {
         northColony.addPack(pack1);
@@ -206,15 +254,19 @@ class ColonyTest {
         valleyPlace.addPack(pack1);
         ridgePlace.addPack(pack2);
 
-        // Cannot remove pack1 from northColony while it is still in northZone alongside pack2
+        // Impossible de retirer pack1 de northColony tant qu'elle est encore dans northZone avec pack2
         assertThrows(IllegalStateException.class, () -> northColony.removePack(pack1));
 
-        // Once pack1 leaves its place in northZone, it can leave northColony
+        // Une fois que pack1 a quitté son lieu dans northZone, elle peut quitter northColony
         pack1.leavePlace();
         assertDoesNotThrow(() -> northColony.removePack(pack1));
         assertNull(pack1.getColony());
     }
 
+    /**
+     * Vérifie que l'affichage d'une colonie montre tous les loups-garous de toutes ses meutes.
+     * La colonie ne garde pas ses loups-garous, elle demande à chaque meute d'afficher les siens.
+     */
     @Test
     void testShowWerewolvesDisplaysAllWerewolvesOfAllPacks() {
         Werewolf extraMember = new Werewolf("Bjorn", Sex.MALE, 22);

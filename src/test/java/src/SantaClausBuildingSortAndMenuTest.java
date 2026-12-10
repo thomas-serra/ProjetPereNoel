@@ -23,15 +23,26 @@ import java.util.Scanner;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests des bâtiments, de leur tri et du menu du Père Noël.
+ * Le Père Noël est un Singleton ; le tri est un tri rapide (Quicksort) écrit à la main, avec {@code compareBuildings()}.
+ */
 class SantaClausBuildingSortAndMenuTest {
 
     private SantaClaus santa;
 
+    /**
+     * Récupère le Père Noël, qui est unique (Singleton).
+     */
     @BeforeEach
     void setUp() {
         santa = SantaClaus.getInstance();
     }
 
+    /**
+     * Vérifie le nom, la propreté et la durabilité d'un bâtiment, par défaut et quand on les choisit.
+     * Sans nom donné, le bâtiment prend le nom de sa classe ; il est donc toujours possible de le trier par nom.
+     */
     @Test
     void testBuildingDefaultAndCustomNameCleanlinessAndDurability() {
         Chalet defaultChalet = new Chalet(80f, 4, Sex.MALE);
@@ -63,6 +74,10 @@ class SantaClausBuildingSortAndMenuTest {
         assertTrue(characteristics.contains("durability=100.0"));
     }
 
+    /**
+     * Vérifie qu'un nom vide, une propreté ou une durabilité hors de 0 à 100 sont refusés.
+     * Les setters vérifient les bornes, car le tri et l'état de propreté comptent sur des valeurs entre 0 et 100.
+     */
     @Test
     void testBuildingValidationErrors() {
         Building building = new Building(50f, 2);
@@ -76,6 +91,10 @@ class SantaClausBuildingSortAndMenuTest {
         assertThrows(IllegalArgumentException.class, () -> building.setDurability(Double.NaN));
     }
 
+    /**
+     * Vérifie que le tri rapide range les bâtiments par nom, puis par propreté, puis par durabilité.
+     * La comparaison est dans une seule méthode, {@code compareBuildings()}, séparée du tri ; on peut changer l'ordre sans toucher au tri.
+     */
     @Test
     void testQuickSortByNameThenCleanlinessThenDurability() {
         Building workshopCleanStrong = new Building("Workshop", 100f, 5, 90.0, 95.0);
@@ -109,6 +128,10 @@ class SantaClausBuildingSortAndMenuTest {
         );
     }
 
+    /**
+     * Vérifie le tri sur les cas limites : liste vide, un seul bâtiment, bâtiments identiques.
+     * Le tri rapide utilise la partition de Hoare, qui gère bien les doublons ; le test vérifie qu'il ne boucle pas et ne plante pas.
+     */
     @Test
     void testQuickSortEdgeCasesAndDuplicates() {
         List<Building> empty = new ArrayList<>();
@@ -136,6 +159,10 @@ class SantaClausBuildingSortAndMenuTest {
         assertThrows(IllegalArgumentException.class, () -> santa.quickSortBuildings(withNull));
     }
 
+    /**
+     * Vérifie qu'on peut trier les bâtiments d'un lieu et ceux de toute une zone.
+     * Les deux versions rassemblent d'abord les bâtiments dans une liste, puis réutilisent le même tri.
+     */
     @Test
     void testGetSortedBuildingsFromPlaceAndZone() {
         Place north = new Place("North", 3);
@@ -172,6 +199,10 @@ class SantaClausBuildingSortAndMenuTest {
         assertThrows(IllegalArgumentException.class, () -> santa.getSortedBuildings((Zone) null));
     }
 
+    /**
+     * Vérifie les choix du menu : afficher, inspecter, entretenir, réparer et quitter.
+     * L'entrée et la sortie du menu sont passées en paramètres, ce qui permet de le tester sans clavier.
+     */
     @Test
     void testInteractiveSantaMenuDisplayInspectMaintainRepairAndExit() {
         PostOffice postOffice = new PostOffice(120f, 10);
@@ -187,11 +218,11 @@ class SantaClausBuildingSortAndMenuTest {
         List<Building> buildings = List.of(postOffice, atelier);
 
         String simulatedInput = String.join(System.lineSeparator(),
-                "1",        // display sorted characteristics
-                "2", "2",   // inspect #2 (Post Office)
-                "3", "1",   // maintain #1 (Atelier: 20 -> 50)
-                "4", "1",   // repair #1 (Atelier: 60 -> 90)
-                "9",        // invalid choice
+                "1",        // affiche les caractéristiques triées
+                "2", "2",   // inspecte le n°2 (Post Office)
+                "3", "1",   // entretient le n°1 (Atelier : 20 -> 50)
+                "4", "1",   // répare le n°1 (Atelier : 60 -> 90)
+                "9",        // choix invalide
                 "0"         // exit
         ) + System.lineSeparator();
 
@@ -214,6 +245,10 @@ class SantaClausBuildingSortAndMenuTest {
         assertTrue(output.contains("Exiting Santa Claus menu."));
     }
 
+    /**
+     * Vérifie que le menu supporte une liste vide et les mauvaises saisies sans planter.
+     * Les erreurs de saisie sont attrapées et affichées comme messages, pour que le menu continue.
+     */
     @Test
     void testMenuHandlesEmptyListAndInvalidSelectionsGracefully() {
         String simulatedInput = String.join(System.lineSeparator(),
@@ -234,19 +269,23 @@ class SantaClausBuildingSortAndMenuTest {
         assertTrue(output.contains("Exiting Santa Claus menu."));
     }
 
+    /**
+     * Vérifie que les 8 bâtiments du village de départ sont triés dans le bon ordre.
+     * Le village est créé par une méthode à part ({@code Main.createDefaultVillage()}), ce qui permet de le tester sans lancer le menu.
+     */
     @Test
     void testDefaultVillageFromMainSortsCorrectly() {
         Zone village = Main.createDefaultVillage();
         List<Building> sorted = santa.getSortedBuildings(village);
 
         assertEquals(8, sorted.size());
-        // First two are both named "Chalet" with cleanliness 25.0; durability 40.0 must precede 70.0
+        // Les deux premiers s'appellent tous les deux "Chalet", avec une propreté de 25.0 ; la durabilité 40.0 doit passer avant 70.0
         assertEquals("Chalet", sorted.get(0).getName());
         assertEquals(40.0, sorted.get(0).getDurability());
         assertEquals("Chalet", sorted.get(1).getName());
         assertEquals(70.0, sorted.get(1).getDurability());
 
-        // Remaining ordered alphabetically: Clock Tower, Confectionery, House of Santa Claus, Magic School, Post Office, Reindeer Enclosure
+        // Les autres sont dans l'ordre alphabétique : Clock Tower, Confectionery, House of Santa Claus, Magic School, Post Office, Reindeer Enclosure
         assertEquals("Clock Tower", sorted.get(2).getName());
         assertEquals("Confectionery", sorted.get(3).getName());
         assertEquals("House of Santa Claus", sorted.get(4).getName());

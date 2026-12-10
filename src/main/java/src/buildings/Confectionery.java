@@ -5,13 +5,29 @@ import src.characters.Character;
 import java.util.Iterator;
 import java.util.List;
 
+/**
+ * Confiserie : lieu où tous les personnages peuvent se restaurer.
+ */
 public class Confectionery extends Building{
+
+    /**
+     * Crée une confiserie.
+     *
+     * @param surface la superficie de la confiserie
+     * @param capacity le nombre maximal de personnages
+     */
     public Confectionery(float surface, int capacity) {
         super(surface, capacity);
     }
 
-    // TODO: add observers for resting
+    // TODO : ajouter des observateurs pour le repos
 
+    /**
+     * Fait manger une nourriture à un personnage, s'il est dans la confiserie.
+     *
+     * @param c le personnage qui mange
+     * @param food la nourriture à manger
+     */
     public void restore(Character c, Food food) {
         List<?> lst = super.getLstCharacters();
         Iterator<?> it = lst.iterator();

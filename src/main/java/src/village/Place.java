@@ -17,21 +17,59 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * A place ("lieu") inside a {@link Zone}, identified by a name, able to hold
- * up to a fixed capacity of {@link Building}s, at most one werewolf {@link Pack},
- * and wandering solitary {@link Werewolf}s.
+ * Lieu d'une zone ({@link Zone}), identifié par un nom. Il peut contenir un nombre limité de bâtiments ({@link Building}),
+ * au plus une meute de loups-garous ({@link Pack}), et des loups-garous solitaires ({@link Werewolf}) qui y errent.
+ * Sa superficie et son nombre de personnages sont limités.
  */
 public class Place {
+
+    /**
+     * Superficie maximale des bâtiments d'un lieu, en m².
+     */
     public static final float MAXIMUM_SURFACE = 1000.0f;
+
+    /**
+     * Nombre maximal de personnages dans un lieu.
+     */
     public static final int MAXIMUM_CHARACTERS = 50;
 
+    /**
+     * Nom du lieu.
+     */
     private String name;
+
+    /**
+     * Nombre maximal de bâtiments.
+     */
     private final int buildingCapacity;
+
+    /**
+     * Bâtiments du lieu.
+     */
     private final List<Building> buildings = new ArrayList<>();
+
+    /**
+     * Loups-garous solitaires qui errent dans le lieu.
+     */
     private final List<Werewolf> solitaryWerewolves = new ArrayList<>();
+
+    /**
+     * Zone du lieu, ou null.
+     */
     private Zone zone;
+
+    /**
+     * Meute qui vit dans le lieu, ou null.
+     */
     private Pack pack;
 
+    /**
+     * Crée un lieu vide.
+     *
+     * @param name le nom du lieu
+     * @param buildingCapacity le nombre maximal de bâtiments
+     * @throws IllegalArgumentException si le nom est vide ou la capacité négative
+     */
     public Place(String name, int buildingCapacity) {
         setName(name);
         if (buildingCapacity < 0) {
@@ -40,10 +78,21 @@ public class Place {
         this.buildingCapacity = buildingCapacity;
     }
 
+    /**
+     * Donne le nom du lieu.
+     *
+     * @return le nom
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Change le nom du lieu.
+     *
+     * @param name le nouveau nom
+     * @throws IllegalArgumentException si le nom est null ou vide
+     */
     public void setName(String name) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Place name cannot be null or blank");
@@ -51,26 +100,59 @@ public class Place {
         this.name = name;
     }
 
+    /**
+     * Donne le nombre maximal de bâtiments.
+     *
+     * @return la capacité en bâtiments
+     */
     public int getBuildingCapacity() {
         return buildingCapacity;
     }
 
+    /**
+     * Donne le nombre de bâtiments du lieu.
+     *
+     * @return le nombre de bâtiments
+     */
     public int getNbBuildings() {
         return buildings.size();
     }
 
+    /**
+     * Indique si le lieu a atteint son nombre maximal de bâtiments.
+     *
+     * @return vrai s'il est plein
+     */
     public boolean isFull() {
         return buildings.size() >= buildingCapacity;
     }
 
+    /**
+     * Donne les bâtiments du lieu. La liste ne peut pas être modifiée.
+     *
+     * @return les bâtiments
+     */
     public List<Building> getBuildings() {
         return Collections.unmodifiableList(buildings);
     }
 
+    /**
+     * Indique si un bâtiment se trouve dans le lieu.
+     *
+     * @param building le bâtiment cherché
+     * @return vrai s'il est dans le lieu
+     */
     public boolean containsBuilding(Building building) {
         return buildings.contains(building);
     }
 
+    /**
+     * Ajoute un bâtiment au lieu, si le lieu a encore de la place en bâtiments, en superficie et en personnages.
+     *
+     * @param building le bâtiment à ajouter
+     * @throws IllegalArgumentException si le bâtiment est null, est déjà dans un lieu, ou si une limite du lieu
+     *         serait dépassée
+     */
     public void addBuilding(Building building) {
         if (building == null) {
             throw new IllegalArgumentException("Building cannot be null");
@@ -97,6 +179,11 @@ public class Place {
         building.setPlace(this);
     }
 
+    /**
+     * Donne la superficie totale des bâtiments du lieu.
+     *
+     * @return la superficie totale, en m²
+     */
     public float getTotalSurface() {
         float totalSurface = 0;
         for (Building building : buildings) {
@@ -105,6 +192,11 @@ public class Place {
         return totalSurface;
     }
 
+    /**
+     * Donne tous les personnages du lieu, sans doublon : ceux des bâtiments, ceux de la meute et les solitaires.
+     *
+     * @return les personnages, dans une liste qui ne peut pas être modifiée
+     */
     public List<Character> getVillageCharacters() {
         Set<Character> characters = new LinkedHashSet<>();
         for (Building building : buildings) {
@@ -117,10 +209,21 @@ public class Place {
         return Collections.unmodifiableList(new ArrayList<>(characters));
     }
 
+    /**
+     * Donne le nombre de personnages du lieu.
+     *
+     * @return le nombre de personnages
+     */
     public int getNbCharacters() {
         return getVillageCharacters().size();
     }
 
+    /**
+     * Vérifie qu'un personnage peut encore entrer dans le lieu sans dépasser le nombre maximal de personnages.
+     *
+     * @param character le personnage qui veut entrer
+     * @throws IllegalArgumentException si le personnage est null ou si le lieu est plein
+     */
     public void validateCharacterCapacity(Character character) {
         if (character == null) {
             throw new IllegalArgumentException("Character cannot be null");
@@ -130,6 +233,12 @@ public class Place {
         }
     }
 
+    /**
+     * Vérifie qu'une meute peut s'installer sans dépasser le nombre maximal de personnages.
+     *
+     * @param incomingPack la meute qui arrive
+     * @throws IllegalArgumentException si le lieu deviendrait trop plein
+     */
     private void validatePackCapacity(Pack incomingPack) {
         Set<Character> characters = new LinkedHashSet<>(getVillageCharacters());
         characters.addAll(incomingPack.getWerewolfSet());
@@ -138,10 +247,21 @@ public class Place {
         }
     }
 
+    /**
+     * Indique si le Père Noël est présent, c'est-à-dire si sa maison se trouve dans le lieu.
+     *
+     * @return vrai si la maison du Père Noël est dans le lieu
+     */
     public boolean isSantaClausPresent() {
         return buildings.stream().anyMatch(HouseOfSantaClaus.class::isInstance);
     }
 
+    /**
+     * Retire un bâtiment du lieu.
+     *
+     * @param building le bâtiment à retirer
+     * @throws IllegalArgumentException si le bâtiment n'est pas dans le lieu
+     */
     public void removeBuilding(Building building) {
         if (building == null || !buildings.contains(building)) {
             throw new IllegalArgumentException("This building is not in this place");
@@ -152,20 +272,32 @@ public class Place {
         }
     }
 
+    /**
+     * Donne la meute qui vit dans le lieu.
+     *
+     * @return la meute, ou null
+     */
     public Pack getPack() {
         return pack;
     }
 
+    /**
+     * Indique si une meute vit dans le lieu.
+     *
+     * @return vrai s'il y a une meute
+     */
     public boolean hasPack() {
         return pack != null;
     }
 
     /**
-     * Places a werewolf {@link Pack} in this place.
-     * A place can contain at most one pack, a pack can only be in one place at a time,
-     * and all packs in the same {@link Zone} must belong to the same {@link Colony}.
+     * Installe une meute de loups-garous ({@link Pack}) dans ce lieu.
+     * Un lieu contient au plus une meute, une meute ne peut être que dans un seul lieu à la fois,
+     * et toutes les meutes d'une même {@link Zone} doivent appartenir à la même colonie ({@link Colony}).
      *
-     * @param pack the pack to place here
+     * @param pack la meute à installer ici
+     * @throws IllegalArgumentException si la meute est null, est déjà dans un lieu, si le lieu a déjà une meute,
+     *         s'il deviendrait trop plein, ou si la meute est d'une autre colonie que celle de la zone
      */
     public void addPack(Pack pack) {
         if (pack == null) {
@@ -199,6 +331,11 @@ public class Place {
         }
     }
 
+    /**
+     * Fait partir la meute du lieu.
+     *
+     * @throws IllegalStateException s'il n'y a pas de meute dans le lieu
+     */
     public void removePack() {
         if (this.pack == null) {
             throw new IllegalStateException("There is no pack in this place");
@@ -210,17 +347,23 @@ public class Place {
         }
     }
 
+    /**
+     * Donne les loups-garous solitaires du lieu. La liste ne peut pas être modifiée.
+     *
+     * @return les loups-garous solitaires
+     */
     public List<Werewolf> getSolitaryWerewolves() {
         return Collections.unmodifiableList(solitaryWerewolves);
     }
 
     /**
-     * Registers a solitary werewolf at this place.
-     * If there is no pack at this place and a solitary werewolf of the opposite sex is already here,
-     * they meet, form a new {@link Pack}, and are no longer solitary.
+     * Accueille un loup-garou solitaire dans ce lieu.
+     * S'il n'y a pas de meute ici et qu'un loup-garou solitaire de l'autre sexe est déjà là,
+     * ils se rencontrent, forment une nouvelle {@link Pack} et ne sont plus solitaires.
      *
-     * @param werewolf the solitary werewolf arriving at this place
-     * @return the newly formed {@link Pack} if an encounter formed one, or {@code null} otherwise
+     * @param werewolf le loup-garou solitaire qui arrive dans ce lieu
+     * @return la nouvelle {@link Pack} si une rencontre en a formé une, sinon {@code null}
+     * @throws IllegalArgumentException si le loup-garou est null, n'est pas solitaire, ou si le lieu est plein
      */
     public Pack addSolitaryWerewolf(Werewolf werewolf) {
         if (werewolf == null) {
@@ -254,6 +397,11 @@ public class Place {
         return null;
     }
 
+    /**
+     * Retire un loup-garou solitaire du lieu. Retirer null ne fait rien.
+     *
+     * @param werewolf le loup-garou solitaire à retirer
+     */
     public void removeSolitaryWerewolf(Werewolf werewolf) {
         if (werewolf == null) {
             return;
@@ -264,6 +412,15 @@ public class Place {
         }
     }
 
+    /**
+     * Forme une nouvelle meute à partir d'un mâle et d'une femelle solitaires : ils deviennent le couple alpha.
+     *
+     * @param w1 le premier loup-garou solitaire
+     * @param w2 le second loup-garou solitaire, de l'autre sexe
+     * @return la nouvelle meute, installée dans ce lieu
+     * @throws IllegalArgumentException si les deux loups-garous ne sont pas distincts ou sont du même sexe
+     * @throws IllegalStateException si l'un d'eux n'est pas solitaire ou si le lieu a déjà une meute
+     */
     public Pack formPackFromSolitaryPair(Werewolf w1, Werewolf w2) {
         if (w1 == null || w2 == null || w1 == w2) {
             throw new IllegalArgumentException("Two distinct solitary werewolves are required");
@@ -294,9 +451,10 @@ public class Place {
     }
 
     /**
-     * Announces an event to all buildings contained in this place.
+     * Annonce un événement à tous les bâtiments du lieu.
      *
-     * @param event the event to announce
+     * @param event l'événement à annoncer
+     * @throws IllegalArgumentException si l'événement est null
      */
     public void announceEvent(Event event) {
         if (event == null) {
@@ -307,14 +465,29 @@ public class Place {
         }
     }
 
+    /**
+     * Donne la zone du lieu.
+     *
+     * @return la zone, ou null
+     */
     public Zone getZone() {
         return zone;
     }
 
+    /**
+     * Change la zone du lieu. La zone l'appelle quand elle ajoute ou retire le lieu.
+     *
+     * @param zone la nouvelle zone, ou null
+     */
     public void setZone(Zone zone) {
         this.zone = zone;
     }
 
+    /**
+     * Décrit le lieu : nom, bâtiments, superficie, personnages, meute, et si le Père Noël est arrivé.
+     *
+     * @return le lieu sous forme de texte
+     */
     @Override
     public String toString() {
         StringBuilder display = new StringBuilder("Place{")

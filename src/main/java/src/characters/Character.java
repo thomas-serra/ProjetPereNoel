@@ -120,6 +120,34 @@ public class Character implements Observer<Event> {
         return tiredLevel;
     }
 
+    public void setHungerLevel(int hungerLevel) {
+        if (hungerLevel < 0 || hungerLevel > MAX_LEVEL) {
+            throw new IllegalArgumentException("Hunger level must be between 0 and " + MAX_LEVEL);
+        }
+        this.hungerLevel = hungerLevel;
+    }
+
+    public void setTiredLevel(int tiredLevel) {
+        if (tiredLevel < 0 || tiredLevel > MAX_LEVEL) {
+            throw new IllegalArgumentException("Tired level must be between 0 and " + MAX_LEVEL);
+        }
+        this.tiredLevel = tiredLevel;
+    }
+
+    public void decreaseHungerLevel(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Amount cannot be negative");
+        }
+        setHungerLevel(Math.max(0, hungerLevel - amount));
+    }
+
+    public void decreaseTiredLevel(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Amount cannot be negative");
+        }
+        setTiredLevel(Math.max(0, tiredLevel - amount));
+    }
+
     public boolean isHungry() {
         return hungerLevel <= HUNGER_THRESHOLD;
     }

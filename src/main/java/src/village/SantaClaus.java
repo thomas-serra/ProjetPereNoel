@@ -167,7 +167,15 @@ public final class SantaClaus {
         openMenu(buildings, new Scanner(System.in), System.out);
     }
 
+    public void openMenu(List<Building> buildings, int maximumActions) {
+        openMenu(buildings, new Scanner(System.in), System.out, maximumActions);
+    }
+
     public void openMenu(List<Building> buildings, Scanner scanner, PrintStream out) {
+        openMenu(buildings, scanner, out, Integer.MAX_VALUE);
+    }
+
+    public void openMenu(List<Building> buildings, Scanner scanner, PrintStream out, int maximumActions) {
         validateBuildingList(buildings);
         if (scanner == null) {
             throw new IllegalArgumentException("Scanner cannot be null");
@@ -175,9 +183,17 @@ public final class SantaClaus {
         if (out == null) {
             throw new IllegalArgumentException("Output stream cannot be null");
         }
+        if (maximumActions < 0) {
+            throw new IllegalArgumentException("Maximum actions cannot be negative");
+        }
 
         boolean running = true;
+        int actions = 0;
         while (running) {
+            if (actions >= maximumActions) {
+                out.println("Action limit reached for this time interval.");
+                break;
+            }
             out.println();
             out.println("=== Santa Claus Menu ===");
             out.println("1. Display building characteristics (sorted by name, cleanliness, durability)");
@@ -199,6 +215,7 @@ public final class SantaClaus {
                     Building selected = selectBuildingFromMenu(buildings, scanner, out);
                     if (selected != null) {
                         inspectBuilding(selected, out);
+                        actions++;
                     }
                 }
                 case "3" -> {
@@ -211,6 +228,7 @@ public final class SantaClaus {
                             out.println(e.getMessage());
                         }
                     }
+                    actions++;
                 }
                 case "4" -> {
                     Building selected = selectBuildingFromMenu(buildings, scanner, out);
@@ -222,8 +240,12 @@ public final class SantaClaus {
                             out.println(e.getMessage());
                         }
                     }
+                    actions++;
                 }
-                case "5" -> transferCharacterFromMenu(buildings, scanner, out);
+                case "5" -> {
+                    transferCharacterFromMenu(buildings, scanner, out);
+                    actions++;
+                }
                 case "0" -> {
                     out.println("Exiting Santa Claus menu.");
                     running = false;

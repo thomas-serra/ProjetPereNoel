@@ -3,10 +3,18 @@ package src.village;
 import src.characters.creatures.werewolfs.Colony;
 import src.characters.creatures.werewolfs.Pack;
 import src.events.Event;
+import src.events.FuneralMeeting;
+import src.buildings.Building;
+import src.buildings.Reserve;
+import src.characters.Character;
+import src.modules.Food;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
+import java.io.PrintStream;
+import java.util.Scanner;
 
 /**
  * A geographical zone identified by a name and containing {@link Place}s.
@@ -136,6 +144,126 @@ public class Zone {
         for (Place place : new ArrayList<>(places)) {
             place.announceEvent(event);
         }
+    }
+
+    /**
+     * Runs one complete time interval of the village simulation.
+     * Random changes are deliberately best-effort: a random reserve or
+     * character can remain unchanged when no suitable target exists.
+     */
+    public void advanceTime() {
+        advanceTime(new Random());
+    }
+
+    public void advanceTime(Random random) {
+        if (random == null) {
+            throw new IllegalArgumentException("Random generator cannot be null");
+        }
+
+        List<Building> buildings = getAllBuildings();
+        List<Character> characters = getAllCharacters();
+
+        if (!characters.isEmpty()) {
+            int modifiedCharacters = 1 + random.nextInt(Math.min(3, characters.size()));
+            for (int i = 0; i < modifiedCharacters; i++) {
+                Character character = characters.get(random.nextInt(characters.size()));
+                switch (random.nextInt(3)) {
+                    case 0 -> character.decreaseHungerLevel(5 + random.nextInt(16));
+                    case 1 -> character.decreaseTiredLevel(5 + random.nextInt(16));
+                    default -> character.decreaseMagic();
+                }
+                if (random.nextDouble() < 0.25) {
+                    System.out.println(character.sound());
+                }
+            }
+        }
+
+        if (!buildings.isEmpty()) {
+            int modifiedBuildings = 1 + random.nextInt(Math.min(3, buildings.size()));
+            for (int i = 0; i < modifiedBuildings; i++) {
+                Building building = buildings.get(random.nextInt(buildings.size()));
+                if (!(building instanceof Reserve)) {
+                    double degradation = 5 + random.nextInt(16);
+                    building.setCleanlinessDegree(Math.max(0.0,
+                            building.getCleanlinessDegree() - degradation));
+                }
+            }
+        }
+
+        for (Building building : buildings) {
+            if (building instanceof Reserve reserve) {
+                if (reserve.getInventory().isEmpty() && random.nextDouble() < 0.5) {
+                    continue;
+                }
+                if (!reserve.getInventory().isEmpty() && random.nextDouble() < 0.5) {
+                    Food food = reserve.getInventory().keySet()
+                            .stream()
+                            .skip(random.nextInt(reserve.getInventory().size()))
+                            .findFirst()
+                            .orElse(null);
+                    if (food != null) {
+                        try {
+                            reserve.addFood(food, 1 + random.nextInt(10));
+                        } catch (IllegalArgumentException ignored) {
+                            // Capacity can be reached naturally; leave the reserve unchanged.
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!characters.isEmpty() && random.nextDouble() < 0.20) {
+            Character deceased = characters.get(random.nextInt(characters.size()));
+            announceEvent(new FuneralMeeting(deceased));
+        }
+    }
+
+    /**
+     * Convenience aliases for applications that call the principal village loop
+     * with a different name.
+     */
+    public void runMainLoop() {
+        runMainLoop(new Scanner(System.in), System.out, 5);
+    }
+
+    public void runMainLoop(Scanner scanner, PrintStream out, int maximumSantaActions) {
+        if (scanner == null || out == null) {
+            throw new IllegalArgumentException("Scanner and output stream cannot be null");
+        }
+        advanceTime();
+        SantaClaus.getInstance().openMenu(this, scanner, out, maximumSantaActions);
+    }
+
+    public void runMainLoop(Random random, Scanner scanner, PrintStream out, int maximumSantaActions) {
+        if (scanner == null || out == null) {
+            throw new IllegalArgumentException("Scanner and output stream cannot be null");
+        }
+        advanceTime(random);
+        SantaClaus.getInstance().openMenu(this, scanner, out, maximumSantaActions);
+    }
+
+    public void run() {
+        runMainLoop();
+    }
+
+    public void simulateTimeStep() {
+        advanceTime();
+    }
+
+    public List<Building> getAllBuildings() {
+        List<Building> buildings = new ArrayList<>();
+        for (Place place : places) {
+            buildings.addAll(place.getBuildings());
+        }
+        return Collections.unmodifiableList(buildings);
+    }
+
+    public List<Character> getAllCharacters() {
+        List<Character> characters = new ArrayList<>();
+        for (Place place : places) {
+            characters.addAll(place.getVillageCharacters());
+        }
+        return Collections.unmodifiableList(characters);
     }
 
     @Override

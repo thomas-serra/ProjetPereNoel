@@ -5,7 +5,7 @@ import src.characters.actions.FantasticBeing;
 /**
  * Esprit du Nord : créature qui est un être fantastique.
  */
-public class NorthSpirit extends Creature implements FantasticBeing {
+public final class NorthSpirit extends Creature implements FantasticBeing {
 
     /**
      * Crée un esprit du Nord.

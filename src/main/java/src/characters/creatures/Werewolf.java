@@ -19,7 +19,7 @@ import java.util.Set;
  * Sous forme de loup, il hurle, et ses hurlements sont entendus par tous les loups-garous du monde.
  * Il peut se transformer en humain, pour un temps ou pour toujours.
  */
-public class Werewolf extends Creature {
+public final class Werewolf extends Creature {
 
     /**
      * Catégorie d'âge du loup-garou : jeune, adulte ou vieux.

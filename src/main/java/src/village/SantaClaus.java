@@ -184,6 +184,7 @@ public final class SantaClaus {
             out.println("2. Inspect a building");
             out.println("3. Maintain a building (cleanliness)");
             out.println("4. Repair a building (durability)");
+            out.println("5. Transfer a character");
             out.println("0. Exit");
             out.print("Choice: ");
 
@@ -222,12 +223,61 @@ public final class SantaClaus {
                         }
                     }
                 }
+                case "5" -> transferCharacterFromMenu(buildings, scanner, out);
                 case "0" -> {
                     out.println("Exiting Santa Claus menu.");
                     running = false;
                 }
-                default -> out.println("Invalid choice. Please enter a number between 0 and 4.");
+                default -> out.println("Invalid choice. Please enter a number between 0 and 5.");
             }
+        }
+    }
+
+    private void transferCharacterFromMenu(List<Building> buildings, Scanner scanner, PrintStream out) {
+        Building origin = selectBuildingFromMenu(buildings, scanner, out);
+        if (origin == null) {
+            return;
+        }
+        Character character = selectCharacterFromMenu(origin, scanner, out);
+        if (character == null) {
+            return;
+        }
+        Building destination = selectBuildingFromMenu(buildings, scanner, out);
+        if (destination == null) {
+            return;
+        }
+        try {
+            transferCharacter(character, origin, destination);
+            out.println(character.getName() + " has been transferred.");
+        } catch (IllegalArgumentException e) {
+            out.println(e.getMessage());
+        }
+    }
+
+    private Character selectCharacterFromMenu(Building building, Scanner scanner, PrintStream out) {
+        List<Character> characters = building.getLstCharacters();
+        if (characters.isEmpty()) {
+            out.println("No characters inside.");
+            return null;
+        }
+        for (int i = 0; i < characters.size(); i++) {
+            out.println((i + 1) + ". " + characters.get(i).getName());
+        }
+        out.print("Select character number (1-" + characters.size() + "): ");
+        if (!scanner.hasNextLine()) {
+            return null;
+        }
+        String input = scanner.nextLine().trim();
+        try {
+            int index = Integer.parseInt(input) - 1;
+            if (index < 0 || index >= characters.size()) {
+                out.println("Invalid character number.");
+                return null;
+            }
+            return characters.get(index);
+        } catch (NumberFormatException e) {
+            out.println("Please enter a valid number.");
+            return null;
         }
     }
 

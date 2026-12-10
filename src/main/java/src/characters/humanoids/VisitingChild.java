@@ -5,7 +5,7 @@ import src.characters.actions.HaveFun;
 /**
  * Enfant visiteur : humanoïde qui se divertit partout où il va. Sa magie de Noël compte double.
  */
-public class VisitingChild extends Humanoids implements HaveFun {
+public final class VisitingChild extends Humanoids implements HaveFun {
 
     /**
      * Crée un enfant visiteur.

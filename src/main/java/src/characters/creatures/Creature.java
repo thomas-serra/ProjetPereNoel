@@ -5,8 +5,9 @@ import src.characters.Character;
 /**
  * Créature : renne, loup-garou, bonhomme de neige vivant ou esprit du Nord.
  * Les farces font baisser la magie des créatures, et les créatures peuvent dévorer des humanoïdes.
+ * La classe est scellée : seules ces quatre sortes de créatures peuvent en hériter.
  */
-public class Creature extends Character {
+public sealed class Creature extends Character permits LivingSnowman, NorthSpirit, Reindeer, Werewolf {
 
     /**
      * Crée une créature.

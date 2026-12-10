@@ -5,8 +5,9 @@ import src.characters.Character;
 /**
  * Humanoïde : lutin, elfe postier, fée de Noël ou enfant visiteur.
  * Un humanoïde peut être au travail, ce qui change la façon dont il perçoit les farces.
+ * La classe est scellée : seules ces quatre sortes d'humanoïdes peuvent en hériter.
  */
-public class Humanoids extends Character {
+public sealed class Humanoids extends Character permits ChristmasFairy, Pixie, PostmasterElf, VisitingChild {
 
     /**
      * Vrai tant que l'humanoïde est vivant.

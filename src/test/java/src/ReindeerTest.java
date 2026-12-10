@@ -41,7 +41,7 @@ class ReindeerTest {
      */
     @Test
     void isNotAFantasticBeing() {
-        assertFalse(reindeer instanceof FantasticBeing);
+        assertFalse(FantasticBeing.class.isInstance(reindeer));
     }
 
     /**

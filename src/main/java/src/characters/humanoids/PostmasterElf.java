@@ -5,7 +5,7 @@ import src.characters.actions.Work;
 /**
  * Elfe postier : humanoïde qui travaille au bureau de poste.
  */
-public class PostmasterElf extends Humanoids implements Work {
+public final class PostmasterElf extends Humanoids implements Work {
 
     /**
      * Crée un elfe postier.

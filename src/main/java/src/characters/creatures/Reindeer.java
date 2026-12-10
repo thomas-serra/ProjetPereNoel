@@ -3,7 +3,7 @@ package src.characters.creatures;
 /**
  * Renne : créature sans activité qui lui soit propre.
  */
-public class Reindeer extends Creature {
+public final class Reindeer extends Creature {
 
     /**
      * Crée un renne.

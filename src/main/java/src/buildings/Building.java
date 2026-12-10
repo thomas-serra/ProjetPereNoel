@@ -149,10 +149,6 @@ public class Building extends Observable<Event> {
         return nbCharacters;
     }
 
-    public float getSurface() {
-        return surface;
-    }
-
     public void updateNbCharacters() {
         this.nbCharacters = lstCharacters.size();
     }

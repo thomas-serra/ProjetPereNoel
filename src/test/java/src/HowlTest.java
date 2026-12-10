@@ -20,6 +20,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests des hurlements des loups-garous dans tout le monde.
+ * Les hurlements passent par un canal unique ({@code HowlChannel}, modèle Singleton) et pas par les bâtiments,
+ * pour être entendus de n'importe où.
+ */
 class HowlTest {
 
     private Werewolf alphaMaleA;
@@ -33,6 +38,9 @@ class HowlTest {
     private Werewolf gammaMaleB;
     private Pack packB;
 
+    /**
+     * Crée deux meutes de colonies différentes, dans des zones et des lieux différents, et un loup-garou solitaire.
+     */
     @BeforeEach
     void setUp() {
         HowlChannel.getInstance().reset();
@@ -61,11 +69,19 @@ class HowlTest {
         gammaMaleB.setDominationRank(HierarchyRank.GAMMA);
     }
 
+    /**
+     * Vide le canal des hurlements après chaque test.
+     * Le canal est un singleton, il garde donc son état d'un test à l'autre : sans ce nettoyage, les tests se gêneraient.
+     */
     @AfterEach
     void tearDown() {
         HowlChannel.getInstance().reset();
     }
 
+    /**
+     * Vérifie qu'un hurlement est entendu par tous, quels que soient la zone, le bâtiment, la colonie ou la meute, même par un solitaire.
+     * Chaque personnage s'inscrit au canal dès sa création ; le hurlement ne dépend donc pas de l'endroit où il est.
+     */
     @Test
     void testHowlsAreHeardFromAnywhereAcrossZonesBuildingsColoniesAndSolitaryWolves() {
         Zone northZone = new Zone("Frozen North");
@@ -89,29 +105,33 @@ class HowlTest {
 
         Werewolf solitaryWolf = new Werewolf("LoneTracker", Sex.MALE, 27);
 
-        // Emit pack affiliation howl without rival pack response so we can inspect exact listeners
+        // Émet un hurlement d'appartenance sans réponse de la meute rivale, pour voir exactement qui l'entend
         Howl initialHowl = alphaMaleA.howlPackAffiliation(1.0d);
 
-        // Pack A has 4 members: 1 initial howl + 3 clan responses = 4 howls total
+        // La meute A a 4 membres : 1 premier hurlement + 3 réponses du clan = 4 hurlements en tout
         assertEquals(4, HowlChannel.getInstance().getHistory().size());
 
-        // Remote elf inside a building in another zone hears all 4 howls without polluting building receivedEvents
+        // Un elfe éloigné, dans un bâtiment d'une autre zone, entend les 4 hurlements sans qu'ils s'ajoutent aux receivedEvents du bâtiment
         assertEquals(4, remoteElf.getHeardHowls().size());
         assertSame(initialHowl, remoteElf.getHeardHowls().get(0));
         assertTrue(remoteElf.getReceivedEvents().isEmpty());
 
-        // Rival pack werewolf in another colony and zone hears all 4 howls
+        // Un loup-garou d'une meute rivale, dans une autre colonie et une autre zone, entend les 4 hurlements
         assertEquals(4, alphaMaleB.getHeardHowls().size());
         assertEquals("NorthernClan", alphaMaleB.getHeardHowls().get(0).getPackName());
 
-        // Solitary werewolf outside any place/building hears all 4 howls and never emits pack affiliation
+        // Le loup-garou solitaire, hors de tout lieu et bâtiment, entend les 4 hurlements et ne hurle jamais d'appartenance
         assertEquals(4, solitaryWolf.getHeardHowls().size());
         assertTrue(solitaryWolf.getEmittedHowls().isEmpty());
 
-        // Emitter itself only hears the 3 responses from its clanmates, not its own howl
+        // L'émetteur n'entend que les 3 réponses des membres de son clan, pas son propre hurlement
         assertEquals(3, alphaMaleA.getHeardHowls().size());
     }
 
+    /**
+     * Vérifie qu'un hurlement d'appartenance fait répondre une seule fois chaque membre de la meute.
+     * Une réponse est marquée {@code response = true} et on ne répond jamais à une réponse ; c'est ce qui empêche une boucle sans fin.
+     */
     @Test
     void testPackAffiliationHowlTriggersAllClanMembersOnceWithoutRecursion() {
         Howl initialHowl = alphaMaleA.howlPackAffiliation(1.0d);
@@ -121,7 +141,7 @@ class HowlTest {
         assertEquals("NorthernClan", initialHowl.getPackName());
 
         List<Howl> history = HowlChannel.getInstance().getHistory();
-        // 1 initial + 3 clanmates = 4 total howls (strictly no recursive re-triggering)
+        // 1 premier hurlement + 3 membres du clan = 4 hurlements en tout (aucune relance en chaîne)
         assertEquals(4, history.size());
 
         assertEquals(1, alphaMaleA.getEmittedHowls().size());
@@ -137,15 +157,19 @@ class HowlTest {
         }
     }
 
+    /**
+     * Vérifie que les membres d'une autre meute peuvent répondre à un hurlement d'appartenance, sans réponses en chaîne.
+     * La réponse des autres meutes dépend d'une probabilité ; le test la fixe pour obtenir toujours le même résultat.
+     */
     @Test
     void testOtherPacksCanRespondToPackAffiliationHowlWithoutRecursion() {
-        // Probability 0.0 <= default 0.5 chance -> rival pack members also respond once without recursion
+        // Probabilité 0.0 <= chance par défaut de 0.5 -> les membres de la meute rivale répondent aussi une fois, sans réponses en chaîne
         alphaMaleA.howlPackAffiliation(0.0d);
 
         List<Howl> history = HowlChannel.getInstance().getHistory();
-        // Pack A: 1 initial + 3 clan responses = 4
-        // Pack B: 3 rival responses = 3
-        // Total = 7 howls (no secondary chain reaction from Pack B's responses or Pack A hearing Pack B)
+        // Meute A : 1 premier hurlement + 3 réponses du clan = 4
+        // Meute B : 3 réponses rivales = 3
+        // Total = 7 hurlements (pas de réaction en chaîne aux réponses de la meute B, ni quand la meute A entend la meute B)
         assertEquals(7, history.size());
 
         assertEquals(1, alphaMaleB.getEmittedHowls().size());
@@ -157,27 +181,35 @@ class HowlTest {
         assertEquals("SouthernClan", rivalResponse.getPackName());
         assertTrue(rivalResponse.isResponse());
 
-        // Attempting to manually respond to a response howl is rejected to prevent recursion
+        // Répondre soi-même à un hurlement de réponse est refusé, pour éviter les réponses en chaîne
         assertThrows(IllegalArgumentException.class, () -> betaMaleA.respondToPackAffiliation(rivalResponse));
     }
 
+    /**
+     * Vérifie qu'un solitaire, ou un loup-garou sous forme humaine, ne peut pas hurler son appartenance à une meute.
+     * {@code canHowl()} regarde la forme, et {@code howl()} regarde la meute, avant d'émettre quoi que ce soit.
+     */
     @Test
     void testSolitaryOrHumanFormWerewolfCannotHowlPackAffiliation() {
         Werewolf solitary = new Werewolf("Ghost", Sex.MALE, 26);
         assertThrows(IllegalStateException.class, solitary::howlPackAffiliation);
 
-        // Turn betaMaleA into temporary human (probability 1.0 > 0.3 death chance)
+        // Transforme betaMaleA en humain temporaire (probabilité 1.0 > chance de mort 0.3)
         betaMaleA.humanTransformation(1.0d);
         assertFalse(betaMaleA.canHowl());
         assertThrows(IllegalStateException.class, betaMaleA::howlPackAffiliation);
 
-        // Human-form member does not howl back when pack howls
+        // Un membre sous forme humaine ne répond pas quand la meute hurle
         alphaMaleA.howlPackAffiliation(1.0d);
         assertTrue(betaMaleA.getEmittedHowls().isEmpty());
-        // Only alphaMaleA (initial) + alphaFemaleA + omegaMaleA = 3 howls
+        // Seulement alphaMaleA (premier hurlement) + alphaFemaleA + omegaMaleA = 3 hurlements
         assertEquals(3, HowlChannel.getInstance().getHistory().size());
     }
 
+    /**
+     * Vérifie qu'une domination réussie échange les rangs et que le dominé répond par un hurlement de soumission.
+     * {@code howlDomination()} applique le résultat et fait répondre la cible dans la même méthode, pour que les deux restent liés.
+     */
     @Test
     void testDominationHowlSuccessTriggersRankSwapAndAutomaticSubmissionHowl() {
         betaMaleA.setFactorImpetuousness(90f);
@@ -191,13 +223,13 @@ class HowlTest {
         assertSame(alphaMaleA, dominationHowl.getTarget());
         assertFalse(dominationHowl.isResponse());
 
-        // Domination succeeded: betaMaleA took ALPHA rank and became new male alpha
+        // Domination réussie : betaMaleA a pris le rang ALPHA et est devenu le nouveau mâle alpha
         assertEquals(HierarchyRank.ALPHA, betaMaleA.getDominationRank());
         assertSame(betaMaleA, packA.getAlphaCouple().getMaleAlpha());
         assertEquals(betaInitialDominance + 1, betaMaleA.getDominanceFactor());
         assertEquals(alphaInitialDominance - 1, alphaMaleA.getDominanceFactor());
 
-        // Dominated werewolf automatically responded with a SUBMISSION howl
+        // Le loup-garou dominé a répondu tout seul par un hurlement SUBMISSION
         List<Howl> history = HowlChannel.getInstance().getHistory();
         assertEquals(2, history.size());
         Howl submissionResponse = history.get(1);
@@ -207,6 +239,10 @@ class HowlTest {
         assertTrue(submissionResponse.isResponse());
     }
 
+    /**
+     * Vérifie qu'une domination ratée provoque un hurlement d'agressivité, et que le mâle qui voulait devenir alpha peut partir.
+     * La probabilité de départ est passée en paramètre, pour tester ce cas sans dépendre du hasard.
+     */
     @Test
     void testFailedDominationHowlTriggersAggressionHowlAndProbabilisticSolitaryDispersion() {
         betaMaleA.setFactorImpetuousness(20f);
@@ -214,7 +250,7 @@ class HowlTest {
         betaMaleA.setSolitaryDispersionChance(0.5d);
         float betaInitialDominance = betaMaleA.getDominanceFactor();
 
-        // Dispersion probability 0.2 <= 0.5 -> failed challenger disperses and becomes solitary
+        // Probabilité de départ 0.2 <= 0.5 -> le challenger qui a échoué part et devient solitaire
         betaMaleA.howlDomination(alphaMaleA, 0.2d);
 
         List<Howl> history = HowlChannel.getInstance().getHistory();
@@ -231,12 +267,16 @@ class HowlTest {
         assertNull(betaMaleA.getDominationRank());
     }
 
+    /**
+     * Vérifie qu'on ne peut hurler sa soumission qu'en réponse à un hurlement de domination.
+     * Chaque loup-garou garde la liste de ceux qui l'ont défié ; la soumission retire le défi de la liste, ou est refusée s'il n'y en a pas.
+     */
     @Test
     void testSubmissionHowlRequiresPriorDominationHowl() {
-        // Spontaneous submission without a domination howl is forbidden
+        // Se soumettre sans hurlement de domination est interdit
         assertThrows(IllegalStateException.class, () -> omegaMaleA.howlSubmission(alphaMaleA));
 
-        // Cross-pack domination challenge leaves decision open for manual submission or aggression response
+        // Un défi de domination entre deux meutes laisse le choix de répondre soi-même par la soumission ou l'agressivité
         alphaMaleB.howlDomination(gammaMaleB.isSolitary() ? alphaMaleA : betaMaleA);
         Howl manualSubmission = betaMaleA.howlSubmission(alphaMaleB);
 
@@ -245,22 +285,26 @@ class HowlTest {
         assertSame(alphaMaleB, manualSubmission.getTarget());
         assertTrue(manualSubmission.isResponse());
 
-        // Cannot submit a second time to the same already-answered domination howl
+        // Impossible de se soumettre une deuxième fois au même hurlement de domination, déjà répondu
         assertThrows(IllegalStateException.class, () -> betaMaleA.howlSubmission(alphaMaleB));
     }
 
+    /**
+     * Vérifie qu'on ne peut hurler d'agressivité que vers un oméga ou en réponse à une domination.
+     * La même liste de défis sert ici, avec le rang de la cible ; les deux conditions sont vérifiées avant d'émettre.
+     */
     @Test
     void testAggressionHowlAllowedTowardsOmegaOrInResponseToDominationOnly() {
-        // Direct aggression howl towards an omega werewolf is allowed
+        // Un hurlement d'agressivité direct vers un loup-garou oméga est permis
         Howl omegaAggression = betaMaleA.howlAggression(omegaMaleA);
         assertEquals(Howl.Type.AGGRESSION, omegaAggression.getType());
         assertSame(omegaMaleA, omegaAggression.getTarget());
         assertFalse(omegaAggression.isResponse());
 
-        // Direct aggression howl towards a non-omega werewolf without prior domination is forbidden
+        // Un hurlement d'agressivité direct vers un loup-garou qui n'est pas oméga, sans domination avant, est interdit
         assertThrows(IllegalArgumentException.class, () -> betaMaleA.howlAggression(alphaMaleA));
 
-        // After receiving an unanswered domination howl (e.g., from another pack), aggression response is allowed
+        // Après un hurlement de domination resté sans réponse (par exemple d'une autre meute), répondre par l'agressivité est permis
         gammaMaleB.howlDomination(betaMaleA);
         Howl responseAggression = betaMaleA.howlAggression(gammaMaleB);
         assertEquals(Howl.Type.AGGRESSION, responseAggression.getType());

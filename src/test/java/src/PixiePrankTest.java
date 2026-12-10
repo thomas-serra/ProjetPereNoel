@@ -18,6 +18,11 @@ import src.events.Prank;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests des farces des lutins.
+ * Une farce est un événement ({@code Prank}) annoncé par le bâtiment du lutin ; son effet est écrit dans
+ * {@code onPerceivedBy()}, pour que chaque personnage réagisse selon sa sorte.
+ */
 class PixiePrankTest {
 
     private Building magicSchool;
@@ -29,13 +34,16 @@ class PixiePrankTest {
     private LivingSnowman snowman;
     private Reindeer reindeer;
 
+    /**
+     * Crée un bâtiment, un lutin et les personnages qui vont percevoir les farces.
+     */
     @BeforeEach
     void setUp() {
         Character.setTotalMagic(10);
         magicSchool = new MagicSchool(200f, 15);
 
         pranksterPixie = new Pixie("Puck", Sex.MALE, 80);
-        pranksterPixie.transformation(); // becomes a prankster
+        pranksterPixie.transformation(); // devient farceur
 
         idleElf = new PostmasterElf("IdleElf", Sex.MALE, 100);
         workingElf = new PostmasterElf("WorkingElf", Sex.MALE, 110);
@@ -45,6 +53,10 @@ class PixiePrankTest {
         reindeer = new Reindeer("Comet", Sex.MALE, 5);
     }
 
+    /**
+     * Vérifie qu'un lutin peut devenir farceur puis redevenir normal.
+     * Être farceur est un booléen dans {@code Pixie} et pas une autre classe, car le lutin change d'état sans changer d'objet.
+     */
     @Test
     void testPixieCanTransformIntoPranksterAndBack() {
         Pixie regularPixie = new Pixie("Tinker", Sex.FEMALE, 75);
@@ -60,6 +72,12 @@ class PixiePrankTest {
         assertNull(regularPixie.makeAPrank(Prank.Type.ZIPLINE));
     }
 
+    /**
+     * Vérifie qu'une farce augmente la magie des humanoïdes qui ne travaillent pas, pas celle de ceux qui travaillent,
+     * et baisse celle des créatures.
+     * {@code onPerceivedBy()} regarde la sorte du personnage ({@code instanceof}) et le booléen {@code working} ;
+     * le test vérifie chaque cas, ainsi que l'auteur, qui n'est pas touché.
+     */
     @Test
     void testPrankIncreasesMagicOfIdleHumanoidsOnlyAndDecreasesMagicOfCreatures() {
         magicSchool.welcomeCharacter(pranksterPixie);
@@ -70,7 +88,7 @@ class PixiePrankTest {
         magicSchool.welcomeCharacter(snowman);
         magicSchool.welcomeCharacter(reindeer);
 
-        // Put workingElf and workingFairy to work before the prank
+        // Met workingElf et workingFairy au travail avant la farce
         workingElf.toWork();
         workingFairy.toWork();
 
@@ -85,25 +103,29 @@ class PixiePrankTest {
 
         pranksterPixie.makeAPrank(Prank.Type.MAGIC_MILK);
 
-        // Prankster author does not change its own magic
+        // L'auteur de la farce ne change pas sa propre magie
         assertEquals(pranksterMagicBefore, pranksterPixie.getMagicIndicator());
 
-        // Idle humanoids gain Christmas magic (+1, and +2 for VisitingChild)
+        // Les humanoïdes qui ne travaillent pas gagnent de la magie de Noël (+1, et +2 pour VisitingChild)
         assertEquals(idleElfMagicBefore + 1, idleElf.getMagicIndicator());
         assertEquals(childMagicBefore + 2, visitingChild.getMagicIndicator());
 
-        // Working humanoids are unaffected while at work
+        // Les humanoïdes au travail ne sont pas touchés
         assertEquals(workingElfMagicBefore, workingElf.getMagicIndicator());
         assertEquals(workingFairyMagicBefore, workingFairy.getMagicIndicator());
 
-        // Creatures lose Christmas magic (-1 each)
+        // Les créatures perdent de la magie de Noël (-1 chacune)
         assertEquals(snowmanMagicBefore - 1, snowman.getMagicIndicator());
         assertEquals(reindeerMagicBefore - 1, reindeer.getMagicIndicator());
 
-        // Net global magic delta: +1 (idleElf) + 2 (visitingChild) - 1 (snowman) - 1 (reindeer) = +1
+        // Changement de la magie totale : +1 (idleElf) + 2 (visitingChild) - 1 (snowman) - 1 (reindeer) = +1
         assertEquals(totalMagicBefore + 1, Character.getTotalMagic());
     }
 
+    /**
+     * Vérifie qu'un humanoïde qui arrête de travailler ou se repose profite de la farce suivante.
+     * L'effet regarde l'état au moment où la farce est perçue, et pas un état gardé avant.
+     */
     @Test
     void testHumanoidWhoStopsWorkingOrRestsGainsMagicOnNextPrank() {
         Chalet maleChalet = new Chalet(100f, 10, Sex.MALE);
@@ -117,7 +139,7 @@ class PixiePrankTest {
         pranksterPixie.makeAPrank(Prank.Type.SOUP_DOWN);
         assertEquals(magicWhileWorking, workingElf.getMagicIndicator());
 
-        // Resting in the chalet stops work
+        // Se reposer dans le chalet arrête le travail
         maleChalet.humanoidRest(workingElf);
         assertFalse(workingElf.isWorking());
 
@@ -125,6 +147,10 @@ class PixiePrankTest {
         assertEquals(magicWhileWorking + 1, workingElf.getMagicIndicator());
     }
 
+    /**
+     * Vérifie que toutes les sortes de farces peuvent être jouées, autant de fois qu'on veut.
+     * Une nouvelle farce est créée à chaque fois, sans stock à vider ; les sortes sont une énumération, faciles à parcourir.
+     */
     @Test
     void testAllPrankTypesAndUnlimitedQuantityWithoutStorage() {
         NorthSpirit spirit = new NorthSpirit("Boreas", Sex.MALE, 500);
@@ -132,14 +158,14 @@ class PixiePrankTest {
         magicSchool.welcomeCharacter(idleElf);
         magicSchool.welcomeCharacter(spirit);
 
-        // Play every predefined prank type (Magic milk, Soup down, Rolled toilet paper, Wiggling eyes, Zipline, etc.)
+        // Joue chaque sorte de farce prévue (Magic milk, Soup down, Rolled toilet paper, Wiggling eyes, Zipline, etc.)
         for (Prank.Type type : Prank.Type.values()) {
             Prank played = pranksterPixie.makeAPrank(type);
             assertNotNull(played);
             assertEquals(type, played.getType());
         }
 
-        // Play a custom prank and 100 random pranks to verify unlimited quantity & zero stock limit
+        // Joue une farce personnalisée et 100 farces au hasard, pour vérifier qu'elles sont illimitées et sans stock
         assertNotNull(pranksterPixie.makeAPrank("Enchanted mistletoe"));
         for (int i = 0; i < 100; i++) {
             assertNotNull(pranksterPixie.makeAPrank());
@@ -150,6 +176,10 @@ class PixiePrankTest {
         assertEquals(-totalPranksPlayed, spirit.getMagicIndicator());
     }
 
+    /**
+     * Vérifie que les personnages hors du bâtiment, ou qui en sont sortis, ne perçoivent pas la farce.
+     * La farce passe par l'Observateur du bâtiment ; un personnage sorti est désabonné.
+     */
     @Test
     void testCharactersOutsideOrWhoLeftDoNotPerceivePrank() {
         PostmasterElf outsideElf = new PostmasterElf("Outside", Sex.FEMALE, 95);

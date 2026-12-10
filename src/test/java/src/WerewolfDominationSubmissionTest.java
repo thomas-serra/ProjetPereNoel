@@ -10,6 +10,10 @@ import src.characters.creatures.werewolfs.HierarchyRank;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests de la domination et de la hiérarchie dans une meute.
+ * Chaque loup-garou a un rang, une impétuosité et un facteur de domination ; un facteur trop bas le fait descendre d'un rang.
+ */
 class WerewolfDominationSubmissionTest {
 
     private Werewolf maleAlpha;
@@ -18,6 +22,9 @@ class WerewolfDominationSubmissionTest {
     private Pack pack;
     private Werewolf initialOmega;
 
+    /**
+     * Crée une meute avec son couple alpha et ses premiers membres.
+     */
     @BeforeEach
     void setUp() {
         maleAlpha = new Werewolf("Fenrir", Sex.MALE, 30);
@@ -35,6 +42,10 @@ class WerewolfDominationSubmissionTest {
         pack.addWerewolf(initialOmega);
     }
 
+    /**
+     * Vérifie que le premier membre qui n'est pas alpha devient oméga, avec une impétuosité sous la moyenne de la meute.
+     * {@code passOmega()} donne à l'oméga une impétuosité tirée sous la moyenne des autres, pour qu'il reste le plus faible.
+     */
     @Test
     void testFirstNonAlphaMemberBecomesOmegaBelowAverage() {
         assertEquals(HierarchyRank.OMEGA, initialOmega.getDominationRank());
@@ -42,6 +53,10 @@ class WerewolfDominationSubmissionTest {
         assertTrue(initialOmega.getFactorImpetuousness() < pack.averageImpetuousness());
     }
 
+    /**
+     * Vérifie que la moyenne d'impétuosité est impossible quand il ne reste aucun autre membre à compter.
+     * On lève une exception au lieu de diviser par 0, ce qui donnerait un résultat faux sans prévenir.
+     */
     @Test
     void testAverageImpetuousnessWithoutOtherMemberThrowsException() {
         Werewolf mAlpha = new Werewolf("AlphaM", Sex.MALE, 30);
@@ -51,14 +66,18 @@ class WerewolfDominationSubmissionTest {
         AlphaCouple smallCouple = new AlphaCouple(mAlpha, fAlpha);
         Pack smallPack = new Pack("Small", smallCouple);
 
-        // mAlpha and fAlpha are already there: excluding only one of them, the other one remains.
+        // mAlpha et fAlpha sont déjà là : si on n'en exclut qu'un, l'autre reste.
         assertDoesNotThrow(() -> smallPack.averageImpetuousness(mAlpha));
 
-        // If fAlpha is removed so that only one member is left and that member is excluded, cnt == 0.
+        // Si on retire fAlpha pour qu'il ne reste qu'un membre, et que ce membre est exclu, cnt == 0.
         smallPack.getWerewolfSet().remove(fAlpha);
         assertThrows(RuntimeException.class, () -> smallPack.averageImpetuousness(mAlpha));
     }
 
+    /**
+     * Vérifie qu'une domination réussie échange les rangs quand le dominé avait le meilleur rang.
+     * L'échange est fait par {@code tradeBestRank()}, qui compare les rangs avec l'ordre de l'énumération {@code HierarchyRank}.
+     */
     @Test
     void testSuccessfulDominationAttemptSwapsBestRank() {
         Werewolf aggressor = new Werewolf("Ragnar", Sex.MALE, 25);
@@ -83,6 +102,10 @@ class WerewolfDominationSubmissionTest {
         assertEquals(targetDominanceBefore - 1f, target.getDominanceFactor());
     }
 
+    /**
+     * Vérifie que les rangs ne sont pas échangés si le dominant a déjà le meilleur rang.
+     * {@code tradeBestRank()} n'échange que si l'autre a un meilleur rang ; le test vérifie l'autre branche.
+     */
     @Test
     void testDominationAttemptWithoutSwapIfAggressorAlreadyHasBetterRank() {
         Werewolf aggressor = new Werewolf("Ragnar", Sex.MALE, 25);
@@ -103,6 +126,10 @@ class WerewolfDominationSubmissionTest {
         assertEquals(HierarchyRank.DELTA, target.getDominationRank());
     }
 
+    /**
+     * Vérifie qu'on ne peut pas dominer la femelle alpha.
+     * {@code canDominate()} regroupe tous les cas interdits, et la tentative lève une exception quand il refuse.
+     */
     @Test
     void testDominationAttemptForbiddenOnFemaleAlpha() {
         Werewolf aggressor = new Werewolf("Ragnar", Sex.MALE, 25);
@@ -113,6 +140,10 @@ class WerewolfDominationSubmissionTest {
         assertThrows(IllegalArgumentException.class, () -> aggressor.attemptDomination(femaleAlpha));
     }
 
+    /**
+     * Vérifie qu'on ne peut pas dominer un loup-garou plus impétueux.
+     * {@code canDominate()} compare les impétuosités ; le test vérifie ce cas interdit.
+     */
     @Test
     void testDominationAttemptForbiddenIfTargetIsStronger() {
         Werewolf aggressor = new Werewolf("Ragnar", Sex.MALE, 25);
@@ -128,6 +159,10 @@ class WerewolfDominationSubmissionTest {
         assertThrows(IllegalArgumentException.class, () -> aggressor.attemptDomination(target));
     }
 
+    /**
+     * Vérifie qu'un loup-garou sans meute ne provoque pas d'erreur en tentant une domination ou en perdant un rang.
+     * Les méthodes vérifient d'abord que la meute n'est pas null et ne font rien sinon, au lieu de planter.
+     */
     @Test
     void testLoneWolfDoesNotCrashOnDominationOrRelegation() {
         Werewolf loneWolf = new Werewolf("LoneWolf", Sex.MALE, 24);
@@ -137,6 +172,10 @@ class WerewolfDominationSubmissionTest {
         assertFalse(loneWolf.relegation());
     }
 
+    /**
+     * Vérifie qu'un loup-garou perd un rang quand son facteur est trop bas et qu'un autre du même sexe a ce rang.
+     * {@code relegation()} passe au rang suivant de l'énumération et remet le facteur à sa valeur de départ.
+     */
     @Test
     void testRelegationPossibleIfNotLastOfItsSexAtRank() {
         Werewolf wolf1 = new Werewolf("Wolf1", Sex.MALE, 25);
@@ -148,7 +187,7 @@ class WerewolfDominationSubmissionTest {
         wolf2.setDominationRank(HierarchyRank.BETA);
         wolf1.setDominanceFactor(1f);
 
-        // An aggressor dominates wolf1 -> its factor drops to 0 <= RELEGATION_THRESHOLD -> relegation BETA -> GAMMA
+        // Un agresseur domine wolf1 -> son facteur tombe à 0 <= RELEGATION_THRESHOLD -> rétrogradation BETA -> GAMMA
         Werewolf aggressor = new Werewolf("Aggressor", Sex.MALE, 27);
         pack.addWerewolf(aggressor);
         aggressor.setDominationRank(HierarchyRank.BETA);
@@ -162,6 +201,10 @@ class WerewolfDominationSubmissionTest {
         assertFalse(wolf1.isBelowRelegationThreshold());
     }
 
+    /**
+     * Vérifie qu'un loup-garou ne perd pas son rang s'il est le dernier de son sexe à l'avoir.
+     * La meute vérifie ce cas avec {@code isLastWerewolfRankANDsex()} avant toute rétrogradation.
+     */
     @Test
     void testRelegationBlockedIfLastOfItsSexAtRank() {
         Werewolf onlyBetaWolf = new Werewolf("OnlyBeta", Sex.MALE, 25);
@@ -183,6 +226,10 @@ class WerewolfDominationSubmissionTest {
         assertEquals(0f, onlyBetaWolf.getDominanceFactor());
     }
 
+    /**
+     * Vérifie que l'arrivée d'un autre mâle au même rang débloque une rétrogradation, qui peut en débloquer une autre.
+     * {@code updateRelegations()} recommence tant qu'un loup-garou a été rétrogradé, pour gérer les réactions en chaîne.
+     */
     @Test
     void testUnblockingAndCascadeViaUpdateRelegations() {
         Werewolf blockedBetaWolf = new Werewolf("BlockedBeta", Sex.MALE, 25);
@@ -193,14 +240,14 @@ class WerewolfDominationSubmissionTest {
         pack.addWerewolf(blockedGammaWolf);
         pack.addWerewolf(betaUnblocker);
 
-        // Initial blocked state: only 1 BETA male below the threshold, only 1 GAMMA male below the threshold
+        // État bloqué au départ : un seul mâle BETA sous le seuil, un seul mâle GAMMA sous le seuil
         blockedBetaWolf.setDominationRank(HierarchyRank.BETA);
         blockedBetaWolf.setDominanceFactor(0f);
 
         blockedGammaWolf.setDominationRank(HierarchyRank.GAMMA);
         blockedGammaWolf.setDominanceFactor(0f);
 
-        // Another male reaches the BETA rank: BlockedBeta drops to GAMMA, which unblocks BlockedGamma -> DELTA
+        // Un autre mâle atteint le rang BETA : BlockedBeta descend à GAMMA, ce qui débloque BlockedGamma -> DELTA
         betaUnblocker.setDominationRank(HierarchyRank.BETA);
 
         pack.updateRelegations();
@@ -212,6 +259,11 @@ class WerewolfDominationSubmissionTest {
         assertEquals(50f, blockedGammaWolf.getDominanceFactor());
     }
 
+    /**
+     * Vérifie qu'un loup-garou qui descend au rang oméga a une impétuosité sous la moyenne et un facteur remis à 50,
+     * et qu'un oméga ne descend pas plus bas.
+     * La descente vers oméga passe par {@code passOmega()}, qui met aussi à jour le nombre d'omégas de la meute.
+     */
     @Test
     void testRelegationToOmegaUpdatesImpetuousnessAndResetsDominanceFactor() {
         Werewolf psiWolf1 = new Werewolf("Psi1", Sex.MALE, 25);

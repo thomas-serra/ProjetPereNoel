@@ -20,6 +20,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests de la saison des amours et de l'organisation du village en zones, lieux et bâtiments.
+ * Un événement annoncé dans une zone descend vers ses lieux, puis vers leurs bâtiments, puis vers les personnages abonnés.
+ */
 class MatingSeasonAndVillageTest {
 
     private Werewolf maleAlpha;
@@ -27,6 +31,9 @@ class MatingSeasonAndVillageTest {
     private Pack pack;
     private Enclosure<Werewolf> werewolfEnclosure;
 
+    /**
+     * Crée la zone, les lieux, les bâtiments et les loups-garous utilisés par les tests.
+     */
     @BeforeEach
     void setUp() {
         maleAlpha = new Werewolf("Fenrir", Sex.MALE, 28);
@@ -39,16 +46,21 @@ class MatingSeasonAndVillageTest {
         werewolfEnclosure = new Enclosure<>(300f, 10, false, Werewolf.class);
     }
 
+    /**
+     * Vérifie que les loups-garous ne peuvent s'accoupler qu'après l'annonce de la saison des amours, et plus après sa fin.
+     * La saison est un événement ({@code MatingSeason}) qui change l'état du loup-garou et de sa meute quand il est perçu,
+     * au lieu d'une variable globale.
+     */
     @Test
     void testWerewolvesCanOnlyMateDuringMatingSeasonEvent() {
         werewolfEnclosure.welcomeCharacter(maleAlpha);
         werewolfEnclosure.welcomeCharacter(femaleAlpha);
 
-        // Before mating season -> reproduction is forbidden
+        // Avant la saison des amours -> la reproduction est interdite
         assertFalse(pack.isMatingSeason());
         assertThrows(IllegalStateException.class, () -> pack.getAlphaCouple().reproduction());
 
-        // MatingSeason start event announced in the enclosure -> reproduction becomes possible
+        // Début de MatingSeason annoncé dans l'enclos -> la reproduction devient possible
         MatingSeason startEvent = MatingSeason.start();
         werewolfEnclosure.announceEvent(startEvent);
 
@@ -61,7 +73,7 @@ class MatingSeasonAndVillageTest {
         assertDoesNotThrow(() -> pack.getAlphaCouple().reproduction());
         assertTrue(pack.getWerewolfSet().size() > sizeBefore);
 
-        // MatingSeason end event announced -> reproduction is forbidden again
+        // Fin de MatingSeason annoncée -> la reproduction est de nouveau interdite
         MatingSeason endEvent = MatingSeason.end();
         werewolfEnclosure.announceEvent(endEvent);
 
@@ -72,6 +84,10 @@ class MatingSeasonAndVillageTest {
         assertThrows(IllegalStateException.class, () -> pack.getAlphaCouple().reproduction());
     }
 
+    /**
+     * Vérifie qu'un loup-garou hors du bâtiment ne reçoit pas l'annonce de la saison des amours.
+     * L'événement passe par l'Observateur du bâtiment ; seuls les abonnés le reçoivent.
+     */
     @Test
     void testUnsubscribedWerewolvesOutsideBuildingDoNotReceiveMatingSeasonEvent() {
         werewolfEnclosure.welcomeCharacter(maleAlpha);
@@ -83,6 +99,10 @@ class MatingSeasonAndVillageTest {
         assertThrows(IllegalStateException.class, () -> pack.getAlphaCouple().reproduction());
     }
 
+    /**
+     * Vérifie qu'une zone contient des lieux, et qu'un lieu contient des bâtiments dans la limite de sa capacité.
+     * Les liens sont gardés des deux côtés (le lieu connaît sa zone, le bâtiment connaît son lieu) ; le test vérifie qu'ils restent d'accord.
+     */
     @Test
     void testZoneContainsPlacesAndPlacesContainBuildingsWithinCapacity() {
         Zone northernZone = new Zone("Northern Forest");
@@ -108,20 +128,24 @@ class MatingSeasonAndVillageTest {
         assertTrue(wolfValley.isFull());
         assertSame(wolfValley, werewolfEnclosure.getPlace());
 
-        // Exceeding the place's building capacity throws an exception
+        // Dépasser la capacité en bâtiments du lieu lève une exception
         assertThrows(IllegalArgumentException.class, () -> wolfValley.addBuilding(postOffice));
 
-        // Adding postOffice to villageSquare (capacity 1) succeeds
+        // Ajouter postOffice à villageSquare (capacité 1) réussit
         villageSquare.addBuilding(postOffice);
         assertEquals(1, villageSquare.getNbBuildings());
         assertTrue(villageSquare.isFull());
 
-        // Removing a building frees capacity and clears the back-reference
+        // Retirer un bâtiment libère de la place et efface le lien du bâtiment vers le lieu
         wolfValley.removeBuilding(maleChalet);
         assertFalse(wolfValley.isFull());
         assertNull(maleChalet.getPlace());
     }
 
+    /**
+     * Vérifie qu'un événement annoncé dans la zone passe par ses lieux et ses bâtiments jusqu'aux personnages présents.
+     * Chaque niveau transmet au niveau du dessous ; personne n'a besoin de connaître tous les personnages du village.
+     */
     @Test
     void testZoneEventPropagatesThroughPlacesAndBuildingsToSubscribedCharacters() {
         Place wolfValley = new Place("Wolf Valley", 3);
@@ -138,19 +162,23 @@ class MatingSeasonAndVillageTest {
         werewolfEnclosure.welcomeCharacter(femaleAlpha);
         postOffice.welcomeCharacter(elf);
 
-        // Announcing MatingSeason across the entire Zone reaches the werewolves in wolfValley
+        // Annoncer MatingSeason dans toute la zone atteint les loups-garous de wolfValley
         christmasZone.announceEvent(MatingSeason.start());
 
         assertTrue(pack.isMatingSeason());
         assertDoesNotThrow(() -> pack.getAlphaCouple().reproduction());
         assertEquals(1, elf.getReceivedEvents().size());
 
-        // Announcing a Prank at the Place level only reaches buildings in elfDistrict
+        // Annoncer une farce au niveau du lieu n'atteint que les bâtiments d'elfDistrict
         int elfMagicBefore = elf.getMagicIndicator();
         elfDistrict.announceEvent(new Prank(Prank.Type.MAGIC_MILK));
         assertEquals(elfMagicBefore + 1, elf.getMagicIndicator());
     }
 
+    /**
+     * Vérifie que les mauvaises données sont refusées : nom vide, lieu ou bâtiment ajouté deux fois, capacité dépassée.
+     * Chaque méthode d'ajout vérifie avant d'ajouter, et lève une exception au lieu de laisser un état faux.
+     */
     @Test
     void testZoneAndPlaceValidationErrors() {
         assertThrows(IllegalArgumentException.class, () -> new Zone(""));

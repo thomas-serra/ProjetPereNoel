@@ -18,12 +18,20 @@ import src.village.SantaClaus;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests des événements annoncés par les bâtiments, faits avec le modèle de conception Observateur.
+ * Un bâtiment est un {@code Observable} et chaque personnage un {@code Observer} :
+ * le personnage est abonné quand il entre, et désabonné quand il sort.
+ */
 class BuildingEventObserverTest {
 
     private Building postOffice;
     private PostmasterElf elf;
     private Pixie pixie;
 
+    /**
+     * Crée les bâtiments et les personnages utilisés par les tests.
+     */
     @BeforeEach
     void setUp() {
         postOffice = new PostOffice(100f, 5);
@@ -31,6 +39,10 @@ class BuildingEventObserverTest {
         pixie = new Pixie("Puck", Sex.MALE, 80);
     }
 
+    /**
+     * Vérifie qu'un personnage accueilli dans un bâtiment y est abonné.
+     * L'abonnement est fait dans {@code welcomeCharacter()}, pour qu'on ne puisse pas entrer sans être abonné.
+     */
     @Test
     void testCharacterSubscribesWhenEnteringBuilding() {
         assertFalse(postOffice.isSubscribed(elf));
@@ -43,6 +55,10 @@ class BuildingEventObserverTest {
         assertTrue(postOffice.getLstCharacters().contains(elf));
     }
 
+    /**
+     * Vérifie qu'entrer soi-même dans un bâtiment abonne aussi le personnage.
+     * {@code enterBuilding()} appelle {@code welcomeCharacter()} au lieu de refaire le travail ; le test vérifie ce lien.
+     */
     @Test
     void testEnterBuildingMethodSubscribesCharacter() {
         pixie.enterBuilding(postOffice);
@@ -51,6 +67,10 @@ class BuildingEventObserverTest {
         assertSame(postOffice, pixie.getCurrentBuilding());
     }
 
+    /**
+     * Vérifie que tous les personnages abonnés reçoivent l'événement annoncé.
+     * Le bâtiment ne connaît pas ses observateurs un par un, il les parcourt tous ; le test vérifie qu'aucun n'est oublié.
+     */
     @Test
     void testBuildingInformsAllSubscribedCharactersOfEvents() {
         PostmasterElf outsider = new PostmasterElf("Outsider", Sex.FEMALE, 90);
@@ -70,6 +90,10 @@ class BuildingEventObserverTest {
         assertTrue(outsider.getReceivedEvents().isEmpty());
     }
 
+    /**
+     * Vérifie qu'un personnage qui sort du bâtiment n'est plus abonné et ne reçoit plus d'événements.
+     * Le désabonnement est fait dans {@code removeCharacter()}, le seul chemin pour sortir.
+     */
     @Test
     void testCharacterUnsubscribesWhenLeavingBuildingAndReceivesNoMoreEvents() {
         postOffice.welcomeCharacter(elf);
@@ -88,16 +112,20 @@ class BuildingEventObserverTest {
         FuneralMeeting secondEvent = new FuneralMeeting(deceased);
         postOffice.announceEvent(secondEvent);
 
-        // elf left before the second event -> only received the first event
+        // l'elfe est sorti avant le deuxième événement -> il n'a reçu que le premier
         assertEquals(1, elf.getReceivedEvents().size());
         assertSame(firstEvent, elf.getLastReceivedEvent());
 
-        // pixie stayed inside -> received both events
+        // le lutin est resté dedans -> il a reçu les deux événements
         assertEquals(2, pixie.getReceivedEvents().size());
         assertSame(secondEvent, pixie.getLastReceivedEvent());
         assertEquals("A funeral meeting will be held in memory of OldOak", secondEvent.getDescription());
     }
 
+    /**
+     * Vérifie que retirer un personnage depuis le bâtiment le désabonne aussi.
+     * Que le personnage sorte lui-même ou que le bâtiment le retire, c'est la même méthode qui désabonne.
+     */
     @Test
     void testRemoveCharacterDirectlyFromBuildingUnsubscribesCharacter() {
         postOffice.welcomeCharacter(elf);
@@ -110,6 +138,10 @@ class BuildingEventObserverTest {
         assertTrue(elf.getReceivedEvents().isEmpty());
     }
 
+    /**
+     * Vérifie qu'un personnage qui change de bâtiment est désabonné de l'ancien et abonné au nouveau.
+     * En entrant dans un bâtiment, le personnage quitte d'abord l'ancien ; il n'est donc jamais abonné à deux bâtiments.
+     */
     @Test
     void testTransferBetweenBuildingsUpdatesSubscriptions() {
         Chalet maleChalet = new Chalet(80f, 4, Sex.MALE);
@@ -130,6 +162,10 @@ class BuildingEventObserverTest {
         assertSame(chaletEvent, elf.getLastReceivedEvent());
     }
 
+    /**
+     * Vérifie qu'un transfert refusé laisse le personnage abonné à son bâtiment d'origine.
+     * {@code transferCharacter()} fait d'abord entrer le personnage à l'arrivée ; si l'arrivée le refuse, il n'a pas encore quitté le départ.
+     */
     @Test
     void testFailedTransferKeepsOriginalSubscription() {
         Chalet femaleChalet = new Chalet(80f, 4, Sex.FEMALE);
@@ -145,16 +181,20 @@ class BuildingEventObserverTest {
         assertSame(postOffice, elf.getCurrentBuilding());
     }
 
+    /**
+     * Vérifie qu'un lutin farceur annonce sa farce dans son bâtiment, et qu'un lutin normal ne le fait pas.
+     * Une farce est un événement comme les autres, envoyé par le bâtiment du lutin ; on réutilise l'Observateur.
+     */
     @Test
     void testPixiePranksterTriggersPrankEventInCurrentBuilding() {
         postOffice.welcomeCharacter(elf);
         postOffice.welcomeCharacter(pixie);
 
-        // Not a prankster yet -> no prank announced
+        // Pas encore farceur -> aucune farce annoncée
         pixie.makeAPrank(Prank.Type.RESTLESS_EYES);
         assertTrue(elf.getReceivedEvents().isEmpty());
 
-        // Transforms into prankster -> announces prank in the building
+        // Devient farceur -> annonce la farce dans le bâtiment
         pixie.transformation();
         pixie.makeAPrank(Prank.Type.RESTLESS_EYES);
 
@@ -164,6 +204,10 @@ class BuildingEventObserverTest {
         assertEquals("Wiggling eyes", ((Prank) elf.getLastReceivedEvent()).getPrankName());
     }
 
+    /**
+     * Vérifie qu'une créature dans un enclos est abonnée et reçoit un nouvel événement créé pour l'occasion.
+     * {@code Event} est une classe abstraite, pour pouvoir créer de nouvelles sortes d'événements sans changer les bâtiments.
+     */
     @Test
     void testEnclosureSubscriptionAndCustomEvent() {
         Enclosure<Reindeer> reindeerEnclosure = new Enclosure<>(200f, 6, false, Reindeer.class);
@@ -184,6 +228,11 @@ class BuildingEventObserverTest {
         assertEquals("Feeding: Carrots are about to be distributed", feedingEvent.toString());
     }
 
+    /**
+     * Vérifie que les actions impossibles sont refusées : sortir sans être dans un bâtiment, annoncer un événement null,
+     * créer une farce sans nom ou une rencontre funèbre sans défunt, entrer dans un bâtiment fermé.
+     * Chaque méthode vérifie ses paramètres et lève une exception, au lieu de laisser un état faux.
+     */
     @Test
     void testValidationErrors() {
         assertThrows(IllegalStateException.class, () -> elf.leaveBuilding());

@@ -34,4 +34,15 @@ public class MagicSchool extends Building{
             }
         }
     }
+
+    /**
+     * Fait se comporter en êtres fantastiques les êtres fantastiques présents dans l'école.
+     */
+    @Override
+    public void performActivities() {
+        super.performActivities();
+        for (Character c : new java.util.ArrayList<>(getLstCharacters())) {
+            doFantasticThings(c);
+        }
+    }
 }

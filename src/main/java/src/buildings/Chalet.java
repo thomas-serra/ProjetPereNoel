@@ -54,4 +54,20 @@ public class Chalet extends Building{
 
 
 
+
+    /**
+     * Fait se reposer les humanoïdes présents dans le chalet : ils dorment, récupèrent de la fatigue, puis se réveillent.
+     */
+    @Override
+    public void performActivities() {
+        super.performActivities();
+        for (Character c : new java.util.ArrayList<>(getLstCharacters())) {
+            if (c instanceof Humanoids h) {
+                humanoidRest(h);
+                h.sleep();
+                h.rest();
+                h.wakeUp();
+            }
+        }
+    }
 }

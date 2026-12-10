@@ -46,4 +46,17 @@ public class PostOffice extends Building{
             if (it.next().equals(postmasterElf)) postmasterElf.toWork();
         }
     }
+
+    /**
+     * Fait travailler les elfes postiers présents dans le bureau de poste.
+     */
+    @Override
+    public void performActivities() {
+        super.performActivities();
+        for (Character c : new java.util.ArrayList<>(getLstCharacters())) {
+            if (c instanceof PostmasterElf elf) {
+                toWork(elf);
+            }
+        }
+    }
 }

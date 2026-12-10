@@ -5,6 +5,7 @@ import src.characters.actions.HaveFun;
 import src.characters.creatures.Creature;
 import java.util.Iterator;
 import java.util.List;
+import src.characters.humanoids.VisitingChild;
 
 /**
  * Boutique de jouets : lieu de divertissement, interdit aux créatures.
@@ -45,6 +46,20 @@ public class Shop extends Building {
             Iterator<?> it = lst.iterator();
             for (;it.hasNext();) {
                 if (it.next().equals(c)) funLover.toHaveFun();
+            }
+        }
+    }
+
+    /**
+     * Fait se divertir les personnages présents dans la boutique.
+     * Les enfants visiteurs se divertissent déjà dans tous les bâtiments : on ne les fait pas se divertir deux fois.
+     */
+    @Override
+    public void performActivities() {
+        super.performActivities();
+        for (Character c : new java.util.ArrayList<>(getLstCharacters())) {
+            if (!(c instanceof VisitingChild)) {
+                haveFun(c);
             }
         }
     }

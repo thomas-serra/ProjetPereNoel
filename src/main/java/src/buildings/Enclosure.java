@@ -62,4 +62,20 @@ public class Enclosure<TypeOfCreature extends Creature> extends Building{
 
 
 
+
+    /**
+     * Fait se reposer les créatures présentes dans l'enclos : elles dorment, récupèrent de la fatigue, puis se réveillent.
+     */
+    @Override
+    public void performActivities() {
+        super.performActivities();
+        for (Character c : new java.util.ArrayList<>(getLstCharacters())) {
+            if (enclosureIntended.isInstance(c)) {
+                creatureRest(enclosureIntended.cast(c));
+                c.sleep();
+                c.rest();
+                c.wakeUp();
+            }
+        }
+    }
 }

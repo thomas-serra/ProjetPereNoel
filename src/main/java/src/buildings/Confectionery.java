@@ -35,4 +35,15 @@ public class Confectionery extends Building{
             if (it.next().equals(c)) c.eat(food);
         }
     }
+
+    /**
+     * Fait manger un biscuit aux personnages présents dans la confiserie.
+     */
+    @Override
+    public void performActivities() {
+        super.performActivities();
+        for (Character c : new java.util.ArrayList<>(getLstCharacters())) {
+            restore(c, Food.COOKIE);
+        }
+    }
 }

@@ -3,6 +3,7 @@ package src.buildings;
 import src.Observable;
 import src.characters.Character;
 import src.characters.creatures.Werewolf;
+import src.characters.humanoids.VisitingChild;
 import src.events.Event;
 import src.village.Place;
 
@@ -356,13 +357,28 @@ public class Building extends Observable<Event> {
     }
 
     /**
-     * Entretient le bâtiment : son degré de propreté monte de 30, sans dépasser 100.
+     * Fait faire aux personnages présents les activités du bâtiment ; la boucle du temps l'appelle à chaque unité de temps.
+     * Dans tous les bâtiments, les enfants visiteurs se divertissent, car ils se divertissent partout où ils vont.
+     * Les sous-classes ajoutent les activités qui leur sont propres.
+     */
+    public void performActivities() {
+        for (Character character : new ArrayList<>(getLstCharacters())) {
+            if (character instanceof VisitingChild child) {
+                child.toHaveFun();
+            }
+        }
+    }
+
+    /**
+     * Entretient le bâtiment, s'il est sale et vide : son degré de propreté monte de 30, sans dépasser 100.
      *
-     * @throws IllegalArgumentException si le bâtiment est déjà propre
+     * @throws IllegalArgumentException si le bâtiment est déjà propre ou s'il n'est pas vide
      */
     public void maintainBuilding() {
         if (cleanlinessStatus == Cleanliness.GOOD)
             throw new IllegalArgumentException("The building is already clean, it cannot be maintained");
+        if (!getLstCharacters().isEmpty())
+            throw new IllegalArgumentException("The building must be empty to be maintained");
 
         if (cleanlinessDegree + 30 > MAXIMUM_CLEANLINESS_LEVEL) {
             cleanlinessDegree = MAXIMUM_CLEANLINESS_LEVEL;

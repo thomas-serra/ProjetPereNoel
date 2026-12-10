@@ -5,6 +5,7 @@ import src.characters.actions.FantasticBeing;
 import src.characters.actions.HaveFun;
 import java.util.Iterator;
 import java.util.List;
+import src.characters.humanoids.VisitingChild;
 
 /**
  * Aire de jeux : lieu de divertissement ouvert, où les êtres fantastiques peuvent aussi se comporter librement.
@@ -59,6 +60,21 @@ public class Playground extends Building {
             Iterator<?> it = lst.iterator();
             for (;it.hasNext();) {
                 if (it.next().equals(c)) funLover.toHaveFun();
+            }
+        }
+    }
+
+    /**
+     * Fait se divertir et se comporter en êtres fantastiques les personnages présents dans l'aire de jeux.
+     * Les enfants visiteurs se divertissent déjà dans tous les bâtiments : on ne les fait pas se divertir deux fois.
+     */
+    @Override
+    public void performActivities() {
+        super.performActivities();
+        for (Character c : new java.util.ArrayList<>(getLstCharacters())) {
+            doFantasticThings(c);
+            if (!(c instanceof VisitingChild)) {
+                haveFun(c);
             }
         }
     }

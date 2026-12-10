@@ -4,11 +4,15 @@ import src.characters.creatures.werewolfs.Colony;
 import src.characters.creatures.werewolfs.Pack;
 import src.events.Event;
 import src.events.FuneralMeeting;
+import src.events.Prank;
 import src.buildings.Building;
+import src.buildings.Playground;
 import src.buildings.Reserve;
 import src.characters.Character;
 import src.characters.creatures.Creature;
+import src.characters.creatures.LivingSnowman;
 import src.characters.humanoids.Humanoids;
+import src.characters.humanoids.Pixie;
 import src.modules.Food;
 
 import java.util.ArrayList;
@@ -227,7 +231,8 @@ public class Zone {
      * Fait passer une unité de temps complète dans le village : les personnages font les activités de leur bâtiment,
      * des personnages ont plus faim, sont plus fatigués ou perdent de la magie, des bâtiments se salissent,
      * les occupants des bâtiments sales perdent de la magie, des réserves se remplissent,
-     * et un humanoïde peut se faire dévorer lors d'une rencontre funèbre. Les changements sont tirés au hasard : une réserve
+     * un humanoïde peut se faire dévorer lors d'une rencontre funèbre, un lutin peut faire une farce,
+     * et les bonshommes de neige restés trop longtemps à l'intérieur fondent. Les changements sont tirés au hasard : une réserve
      * ou un personnage peut rester inchangé s'il n'y a pas de cible possible.
      */
     public void advanceTime() {
@@ -312,6 +317,55 @@ public class Zone {
 
         if (random.nextDouble() < 0.20) {
             devourHumanoid(random);
+        }
+
+        if (random.nextDouble() < 0.30) {
+            playRandomPrank(random);
+        }
+
+        meltSnowmenStayingInside();
+    }
+
+    /**
+     * Un lutin tiré au hasard devient farceur le temps de jouer une farce dans son bâtiment, puis redevient normal.
+     * S'il n'y a aucun lutin dans les bâtiments, rien ne se passe.
+     *
+     * @param random le générateur aléatoire
+     */
+    private void playRandomPrank(Random random) {
+        List<Pixie> pixies = new ArrayList<>();
+        for (Building building : getAllBuildings()) {
+            for (Character character : building.getLstCharacters()) {
+                if (character instanceof Pixie pixie) {
+                    pixies.add(pixie);
+                }
+            }
+        }
+        if (pixies.isEmpty()) {
+            return;
+        }
+        Pixie prankster = pixies.get(random.nextInt(pixies.size()));
+        Prank.Type[] types = Prank.Type.values();
+        prankster.setPrankster(true);
+        prankster.makeAPrank(types[random.nextInt(types.length)]);
+        prankster.setPrankster(false);
+    }
+
+    /**
+     * Fait passer un tour aux bonshommes de neige vivants des bâtiments : l'aire de jeux est en plein air,
+     * les autres bâtiments sont à l'intérieur. Un bonhomme de neige qui fond quitte son bâtiment.
+     */
+    private void meltSnowmenStayingInside() {
+        for (Building building : getAllBuildings()) {
+            for (Character character : new ArrayList<>(building.getLstCharacters())) {
+                if (character instanceof LivingSnowman snowman) {
+                    snowman.spendTurn(!(building instanceof Playground));
+                    if (snowman.isMelted()) {
+                        building.removeCharacter(snowman);
+                        System.out.println(snowman.getName() + " has melted in the " + building.getName() + ".");
+                    }
+                }
+            }
         }
     }
 

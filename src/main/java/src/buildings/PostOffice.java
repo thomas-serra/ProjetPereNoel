@@ -23,7 +23,7 @@ public class PostOffice extends Building{
         List<?> lst = super.getLstCharacters();
         Iterator<?> it = lst.iterator();
         for (;it.hasNext();) {
-            if (it.next().equals(h)) postmasterElf.toWork();
+            if (it.next().equals(postmasterElf)) postmasterElf.toWork();
         }
     }
 }

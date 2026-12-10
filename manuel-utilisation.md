@@ -53,7 +53,11 @@ Total Christmas magic: 13/30
    - au hasard, des bâtiments se salissent ; les occupants d'un bâtiment sale (`BAD`) perdent de la magie ;
    - les réserves se remplissent parfois de nourriture ;
    - parfois, dans un bâtiment où se trouvent une créature et un humanoïde, un humanoïde se fait **dévorer**
-     (de préférence s'il dort) : il disparaît, et les humanoïdes qui assistent à la rencontre funèbre perdent 5 de magie.
+     (de préférence s'il dort) : il disparaît, et les humanoïdes qui assistent à la rencontre funèbre perdent 5 de magie ;
+   - parfois, un lutin devient farceur le temps de jouer une farce dans son bâtiment : la magie des humanoïdes
+     qui ne travaillent pas monte un peu, celle des créatures baisse un peu ;
+   - un bonhomme de neige vivant qui reste plus de 3 unités de temps de suite à l'intérieur fond et disparaît.
+     Seule l'aire de jeux est en plein air : il n'y fond jamais.
 2. La magie totale s'affiche : `Total Christmas magic: 13/30`.
 3. **Le Père Noël agit** depuis son menu, avec **5 actions** au plus.
 4. Une nouvelle unité de temps commence.
@@ -304,7 +308,7 @@ Santa Claus leaves the village. See you soon!
 
 ## 6. Les autres fonctionnalités
 
-Certaines fonctionnalités du village (farces, loups-garous…) ne sont pas dans le menu du Père Noël.
+Certaines fonctionnalités du village (loups-garous, meutes, hurlements…) ne se voient pas dans la partie, car le village de départ n'a pas de loup-garou.
 Elles se voient en lançant leurs tests, depuis la racine du projet. Par exemple :
 
 ```bash

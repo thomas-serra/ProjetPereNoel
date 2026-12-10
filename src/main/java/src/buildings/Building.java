@@ -99,6 +99,20 @@ public class Building extends Observable<Event> {
         }
     }
 
+    protected int getDegradationRate() {
+        return 1;
+    }
+
+    protected void degradeCleanliness() {
+        cleanlinessDegree -= getDegradationRate();
+
+        if (cleanlinessDegree < 0) {
+            cleanlinessDegree = 0;
+        }
+
+        updateCleanlinessDegree();
+    }
+
     public void maintainBuilding() {
         if (cleanlinessStatus == Cleanliness.GOOD)
             throw new IllegalArgumentException("The building is already clean, it cannot be maintained");

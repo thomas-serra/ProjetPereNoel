@@ -1,6 +1,8 @@
 package src.village;
 
 import src.buildings.Building;
+import src.buildings.HouseOfSantaClaus;
+import src.characters.Character;
 import src.characters.Character.Sex;
 import src.characters.creatures.Werewolf;
 import src.characters.creatures.werewolfs.Colony;
@@ -10,7 +12,9 @@ import src.events.Event;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * A place ("lieu") inside a {@link Zone}, identified by a name, able to hold
@@ -18,6 +22,9 @@ import java.util.List;
  * and wandering solitary {@link Werewolf}s.
  */
 public class Place {
+    public static final float MAXIMUM_SURFACE = 1000.0f;
+    public static final int MAXIMUM_CHARACTERS = 50;
+
     private String name;
     private final int buildingCapacity;
     private final List<Building> buildings = new ArrayList<>();
@@ -77,8 +84,62 @@ public class Place {
         if (buildings.size() >= buildingCapacity) {
             throw new IllegalArgumentException("The place's building capacity has already been reached");
         }
+        float totalSurface = getTotalSurface() + building.getSurface();
+        if (!Float.isFinite(building.getSurface()) || building.getSurface() < 0 || totalSurface > MAXIMUM_SURFACE) {
+            throw new IllegalArgumentException("The place's maximum surface of " + MAXIMUM_SURFACE + " m² would be exceeded");
+        }
+        Set<Character> characters = new LinkedHashSet<>(getVillageCharacters());
+        characters.addAll(building.getLstCharacters());
+        if (characters.size() > MAXIMUM_CHARACTERS) {
+            throw new IllegalArgumentException("The place's maximum capacity of " + MAXIMUM_CHARACTERS + " characters would be exceeded");
+        }
         buildings.add(building);
         building.setPlace(this);
+    }
+
+    public float getTotalSurface() {
+        float totalSurface = 0;
+        for (Building building : buildings) {
+            totalSurface += building.getSurface();
+        }
+        return totalSurface;
+    }
+
+    public List<Character> getVillageCharacters() {
+        Set<Character> characters = new LinkedHashSet<>();
+        for (Building building : buildings) {
+            characters.addAll(building.getLstCharacters());
+        }
+        if (pack != null) {
+            characters.addAll(pack.getWerewolfSet());
+        }
+        characters.addAll(solitaryWerewolves);
+        return Collections.unmodifiableList(new ArrayList<>(characters));
+    }
+
+    public int getNbCharacters() {
+        return getVillageCharacters().size();
+    }
+
+    public void validateCharacterCapacity(Character character) {
+        if (character == null) {
+            throw new IllegalArgumentException("Character cannot be null");
+        }
+        if (!getVillageCharacters().contains(character) && getNbCharacters() >= MAXIMUM_CHARACTERS) {
+            throw new IllegalArgumentException("The place's maximum capacity of " + MAXIMUM_CHARACTERS + " characters has been reached");
+        }
+    }
+
+    private void validatePackCapacity(Pack incomingPack) {
+        Set<Character> characters = new LinkedHashSet<>(getVillageCharacters());
+        characters.addAll(incomingPack.getWerewolfSet());
+        if (characters.size() > MAXIMUM_CHARACTERS) {
+            throw new IllegalArgumentException("The place's maximum capacity of " + MAXIMUM_CHARACTERS + " characters would be exceeded");
+        }
+    }
+
+    public boolean isSantaClausPresent() {
+        return buildings.stream().anyMatch(HouseOfSantaClaus.class::isInstance);
     }
 
     public void removeBuilding(Building building) {
@@ -116,6 +177,7 @@ public class Place {
         if (pack.getPlace() != null) {
             throw new IllegalArgumentException("This pack is already in another place");
         }
+        validatePackCapacity(pack);
         Colony existingZoneColony = zone != null ? zone.getColony() : null;
         if (existingZoneColony != null && pack.getColony() != null && pack.getColony() != existingZoneColony) {
             throw new IllegalArgumentException("A pack from another colony cannot be in the same zone");
@@ -167,6 +229,7 @@ public class Place {
         if (!werewolf.isSolitary()) {
             throw new IllegalArgumentException("Only a solitary werewolf can roam independently in a place");
         }
+        validateCharacterCapacity(werewolf);
         if (werewolf.getCurrentPlace() != null && werewolf.getCurrentPlace() != this) {
             werewolf.getCurrentPlace().removeSolitaryWerewolf(werewolf);
         }
@@ -254,11 +317,26 @@ public class Place {
 
     @Override
     public String toString() {
-        return "Place{" +
-                "name='" + name + '\'' +
-                ", buildingCapacity=" + buildingCapacity +
-                ", nbBuildings=" + buildings.size() +
-                ", pack=" + (pack == null ? "none" : pack.getPackName()) +
-                '}';
+        StringBuilder display = new StringBuilder("Place{")
+                .append("name='").append(name).append('\'')
+                .append(", buildingCapacity=").append(buildingCapacity)
+                .append(", nbBuildings=").append(buildings.size())
+                .append(", superficie=").append(getTotalSurface()).append("/").append(MAXIMUM_SURFACE).append(" m²")
+                .append(", personnages=").append(getNbCharacters()).append("/").append(MAXIMUM_CHARACTERS)
+                .append(", pack=").append(pack == null ? "none" : pack.getPackName())
+                .append(", bâtiments=[");
+        for (int i = 0; i < buildings.size(); i++) {
+            if (i > 0) {
+                display.append(", ");
+            }
+            Building building = buildings.get(i);
+            display.append(building.getClass().getSimpleName())
+                    .append(" (personnages=").append(building.getLstCharacters()).append(')');
+        }
+        display.append(']');
+        if (!isSantaClausPresent()) {
+            display.append(", Le père noël n'est pas arrivé");
+        }
+        return display.append('}').toString();
     }
 }

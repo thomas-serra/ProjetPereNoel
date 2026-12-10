@@ -126,6 +126,9 @@ public class Pack {
     public void addWerewolf(Werewolf werewolf) {
 
         if(werewolfSet.contains(werewolf)) return;
+        if (place != null) {
+            place.validateCharacterCapacity(werewolf);
+        }
 
         if (werewolf.getPack() != null) {
             Pack formerWerewolfPack = werewolf.getPack();
@@ -270,6 +273,9 @@ public class Pack {
     public void addABaby(Werewolf werewolf) {
         if(werewolf.getAge() != 0)
             throw new IllegalArgumentException("This is not a baby");
+        if (place != null) {
+            place.validateCharacterCapacity(werewolf);
+        }
         werewolfSet.add(werewolf);
         werewolf.setPack(this);
         updateRelegations();

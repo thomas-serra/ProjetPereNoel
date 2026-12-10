@@ -53,6 +53,9 @@ public class Building extends Observable<Event> {
         if (nbCharacters >= capacity) {
             throw new IllegalArgumentException("The building's capacity has already been reached");
         }
+        if (place != null) {
+            place.validateCharacterCapacity(c);
+        }
         if (c.getCurrentBuilding() != null && c.getCurrentBuilding() != this) {
             c.getCurrentBuilding().removeCharacter(c);
         }
@@ -144,6 +147,10 @@ public class Building extends Observable<Event> {
 
     public int getNbCharacters() {
         return nbCharacters;
+    }
+
+    public float getSurface() {
+        return surface;
     }
 
     public void updateNbCharacters() {

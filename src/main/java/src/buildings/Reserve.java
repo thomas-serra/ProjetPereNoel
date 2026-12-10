@@ -3,6 +3,7 @@ package src.buildings;
 
 import src.modules.Food;
 import src.characters.Character;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,14 @@ public class Reserve extends Building {
     public Reserve(float surface, int capacity, List<Food> inventory, int quantity) {
         super(surface, capacity);
         this.inventory = new HashMap<>();
+        if (inventory == null) {
+            throw new IllegalArgumentException("Inventory cannot be null");
+        }
+        for (Food food : inventory) {
+            if (food != null) {
+                addFood(food, quantity);
+            }
+        }
     }
 
     @Override
@@ -22,6 +31,9 @@ public class Reserve extends Building {
     }
 
     public void addFood(Food food, int quantity) {
+        if (food == null) {
+            throw new IllegalArgumentException("Food cannot be null");
+        }
         if (quantity <= 0) {
             throw new IllegalArgumentException("Invalid quantity");
         }
@@ -31,6 +43,17 @@ public class Reserve extends Building {
         }
 
         inventory.merge(food, quantity, Integer::sum);
+    }
+
+    public Map<Food, Integer> getInventory() {
+        return Collections.unmodifiableMap(inventory);
+    }
+
+    public int getFoodQuantity(Food food) {
+        if (food == null) {
+            throw new IllegalArgumentException("Food cannot be null");
+        }
+        return inventory.getOrDefault(food, 0);
     }
 
     @Override

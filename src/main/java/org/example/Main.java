@@ -25,7 +25,7 @@ public class Main {
      */
     public static void main(String[] args) {
         Zone christmasVillage = createDefaultVillage();
-        SantaClaus.getInstance().openMenu(christmasVillage);
+        christmasVillage.runMainLoop();
     }
 
     /**

@@ -319,6 +319,58 @@ public class Character implements Observer<Event> {
     }
 
     /**
+     * Change le niveau de faim.
+     *
+     * @param hungerLevel le nouveau niveau, de 0 (affamé) à 100 (rassasié)
+     * @throws IllegalArgumentException si le niveau n'est pas entre 0 et 100
+     */
+    public void setHungerLevel(int hungerLevel) {
+        if (hungerLevel < 0 || hungerLevel > MAX_LEVEL) {
+            throw new IllegalArgumentException("Hunger level must be between 0 and " + MAX_LEVEL);
+        }
+        this.hungerLevel = hungerLevel;
+    }
+
+    /**
+     * Change le niveau de fatigue.
+     *
+     * @param tiredLevel le nouveau niveau, de 0 (épuisé) à 100 (reposé)
+     * @throws IllegalArgumentException si le niveau n'est pas entre 0 et 100
+     */
+    public void setTiredLevel(int tiredLevel) {
+        if (tiredLevel < 0 || tiredLevel > MAX_LEVEL) {
+            throw new IllegalArgumentException("Tired level must be between 0 and " + MAX_LEVEL);
+        }
+        this.tiredLevel = tiredLevel;
+    }
+
+    /**
+     * Baisse le niveau de faim d'une quantité, sans descendre sous 0.
+     *
+     * @param amount la quantité à retirer, positive ou nulle
+     * @throws IllegalArgumentException si la quantité est négative
+     */
+    public void decreaseHungerLevel(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Amount cannot be negative");
+        }
+        setHungerLevel(Math.max(0, hungerLevel - amount));
+    }
+
+    /**
+     * Baisse le niveau de fatigue d'une quantité, sans descendre sous 0.
+     *
+     * @param amount la quantité à retirer, positive ou nulle
+     * @throws IllegalArgumentException si la quantité est négative
+     */
+    public void decreaseTiredLevel(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Amount cannot be negative");
+        }
+        setTiredLevel(Math.max(0, tiredLevel - amount));
+    }
+
+    /**
      * Indique si le personnage a trop faim pour agir.
      *
      * @return vrai s'il doit manger

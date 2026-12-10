@@ -3,10 +3,18 @@ package src.village;
 import src.characters.creatures.werewolfs.Colony;
 import src.characters.creatures.werewolfs.Pack;
 import src.events.Event;
+import src.events.FuneralMeeting;
+import src.buildings.Building;
+import src.buildings.Reserve;
+import src.characters.Character;
+import src.modules.Food;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
+import java.io.PrintStream;
+import java.util.Scanner;
 
 /**
  * Zone géographique, identifiée par un nom, qui contient des lieux ({@link Place}).
@@ -204,6 +212,167 @@ public class Zone {
         for (Place place : new ArrayList<>(places)) {
             place.announceEvent(event);
         }
+    }
+
+    /**
+     * Fait passer une unité de temps complète dans le village : des personnages ont plus faim,
+     * sont plus fatigués ou perdent de la magie, des bâtiments se salissent, des réserves se remplissent,
+     * et une rencontre funèbre peut être annoncée. Les changements sont tirés au hasard : une réserve
+     * ou un personnage peut rester inchangé s'il n'y a pas de cible possible.
+     */
+    public void advanceTime() {
+        advanceTime(new Random());
+    }
+
+    /**
+     * Fait passer une unité de temps complète, avec un générateur aléatoire donné.
+     * Donner le générateur permet de tester la simulation sans dépendre du hasard.
+     *
+     * @param random le générateur aléatoire
+     * @throws IllegalArgumentException si le générateur est null
+     */
+    public void advanceTime(Random random) {
+        if (random == null) {
+            throw new IllegalArgumentException("Random generator cannot be null");
+        }
+
+        List<Building> buildings = getAllBuildings();
+        List<Character> characters = getAllCharacters();
+
+        if (!characters.isEmpty()) {
+            int modifiedCharacters = 1 + random.nextInt(Math.min(3, characters.size()));
+            for (int i = 0; i < modifiedCharacters; i++) {
+                Character character = characters.get(random.nextInt(characters.size()));
+                switch (random.nextInt(3)) {
+                    case 0 -> character.decreaseHungerLevel(5 + random.nextInt(16));
+                    case 1 -> character.decreaseTiredLevel(5 + random.nextInt(16));
+                    default -> character.decreaseMagic();
+                }
+                if (random.nextDouble() < 0.25) {
+                    System.out.println(character.sound());
+                }
+            }
+        }
+
+        if (!buildings.isEmpty()) {
+            int modifiedBuildings = 1 + random.nextInt(Math.min(3, buildings.size()));
+            for (int i = 0; i < modifiedBuildings; i++) {
+                Building building = buildings.get(random.nextInt(buildings.size()));
+                if (!(building instanceof Reserve)) {
+                    double degradation = 5 + random.nextInt(16);
+                    building.setCleanlinessDegree(Math.max(0.0,
+                            building.getCleanlinessDegree() - degradation));
+                }
+            }
+        }
+
+        for (Building building : buildings) {
+            if (building instanceof Reserve reserve) {
+                if (reserve.getInventory().isEmpty() && random.nextDouble() < 0.5) {
+                    continue;
+                }
+                if (!reserve.getInventory().isEmpty() && random.nextDouble() < 0.5) {
+                    Food food = reserve.getInventory().keySet()
+                            .stream()
+                            .skip(random.nextInt(reserve.getInventory().size()))
+                            .findFirst()
+                            .orElse(null);
+                    if (food != null) {
+                        try {
+                            reserve.addFood(food, 1 + random.nextInt(10));
+                        } catch (IllegalArgumentException ignored) {
+                            // La capacité peut être atteinte : on laisse alors la réserve telle quelle.
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!characters.isEmpty() && random.nextDouble() < 0.20) {
+            Character deceased = characters.get(random.nextInt(characters.size()));
+            announceEvent(new FuneralMeeting(deceased));
+        }
+    }
+
+    /**
+     * Lance un tour de la boucle principale du village dans la console : le temps avance,
+     * puis le menu du Père Noël s'ouvre, avec 5 actions au plus.
+     */
+    public void runMainLoop() {
+        runMainLoop(new Scanner(System.in), System.out, 5);
+    }
+
+    /**
+     * Lance un tour de la boucle principale du village, avec une entrée et une sortie données.
+     *
+     * @param scanner l'entrée où lire les choix
+     * @param out la sortie où afficher le menu
+     * @param maximumSantaActions le nombre maximal d'actions du Père Noël
+     * @throws IllegalArgumentException si l'entrée ou la sortie est null
+     */
+    public void runMainLoop(Scanner scanner, PrintStream out, int maximumSantaActions) {
+        if (scanner == null || out == null) {
+            throw new IllegalArgumentException("Scanner and output stream cannot be null");
+        }
+        advanceTime();
+        SantaClaus.getInstance().openMenu(this, scanner, out, maximumSantaActions);
+    }
+
+    /**
+     * Lance un tour de la boucle principale du village, avec un générateur aléatoire, une entrée et une sortie données.
+     *
+     * @param random le générateur aléatoire
+     * @param scanner l'entrée où lire les choix
+     * @param out la sortie où afficher le menu
+     * @param maximumSantaActions le nombre maximal d'actions du Père Noël
+     * @throws IllegalArgumentException si l'entrée ou la sortie est null
+     */
+    public void runMainLoop(Random random, Scanner scanner, PrintStream out, int maximumSantaActions) {
+        if (scanner == null || out == null) {
+            throw new IllegalArgumentException("Scanner and output stream cannot be null");
+        }
+        advanceTime(random);
+        SantaClaus.getInstance().openMenu(this, scanner, out, maximumSantaActions);
+    }
+
+    /**
+     * Lance un tour de la boucle principale du village (comme {@link #runMainLoop()}).
+     */
+    public void run() {
+        runMainLoop();
+    }
+
+    /**
+     * Fait passer une unité de temps (comme {@link #advanceTime()}).
+     */
+    public void simulateTimeStep() {
+        advanceTime();
+    }
+
+    /**
+     * Donne tous les bâtiments de tous les lieux de la zone. La liste ne peut pas être modifiée.
+     *
+     * @return les bâtiments de la zone
+     */
+    public List<Building> getAllBuildings() {
+        List<Building> buildings = new ArrayList<>();
+        for (Place place : places) {
+            buildings.addAll(place.getBuildings());
+        }
+        return Collections.unmodifiableList(buildings);
+    }
+
+    /**
+     * Donne tous les personnages de tous les lieux de la zone. La liste ne peut pas être modifiée.
+     *
+     * @return les personnages de la zone
+     */
+    public List<Character> getAllCharacters() {
+        List<Character> characters = new ArrayList<>();
+        for (Place place : places) {
+            characters.addAll(place.getVillageCharacters());
+        }
+        return Collections.unmodifiableList(characters);
     }
 
     /**

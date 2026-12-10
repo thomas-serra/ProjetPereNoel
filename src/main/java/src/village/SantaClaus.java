@@ -276,9 +276,18 @@ public final class SantaClaus {
     }
 
     /**
-     * Ouvre le menu du Père Noël. Il se répète jusqu'au choix 0 ou jusqu'à la fin de l'entrée :
-     * 1 affiche les bâtiments triés, 2 inspecte un bâtiment, 3 l'entretient, 4 le répare,
-     * 5 transfère un personnage, 0 quitte.
+     * Ouvre le menu du Père Noël dans la console, avec un nombre maximal d'actions.
+     *
+     * @param buildings les bâtiments à gérer
+     * @param maximumActions le nombre maximal d'actions du Père Noël
+     * @throws IllegalArgumentException si la liste est null ou contient null
+     */
+    public void openMenu(List<Building> buildings, int maximumActions) {
+        openMenu(buildings, new Scanner(System.in), System.out, maximumActions);
+    }
+
+    /**
+     * Ouvre le menu du Père Noël, sans limite d'actions.
      *
      * @param buildings les bâtiments à gérer
      * @param scanner l'entrée où lire les choix
@@ -286,6 +295,22 @@ public final class SantaClaus {
      * @throws IllegalArgumentException si un paramètre est null, ou si la liste contient null
      */
     public void openMenu(List<Building> buildings, Scanner scanner, PrintStream out) {
+        openMenu(buildings, scanner, out, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Ouvre le menu du Père Noël. Il se répète jusqu'au choix 0, jusqu'à la fin de l'entrée
+     * ou jusqu'au nombre maximal d'actions : 1 affiche les bâtiments triés, 2 inspecte un bâtiment,
+     * 3 l'entretient, 4 le répare, 5 transfère un personnage, 0 quitte.
+     *
+     * @param buildings les bâtiments à gérer
+     * @param scanner l'entrée où lire les choix
+     * @param out la sortie où afficher le menu
+     * @param maximumActions le nombre maximal d'actions du Père Noël pendant cette unité de temps
+     * @throws IllegalArgumentException si un paramètre est null, si la liste contient null,
+     *         ou si le nombre d'actions est négatif
+     */
+    public void openMenu(List<Building> buildings, Scanner scanner, PrintStream out, int maximumActions) {
         validateBuildingList(buildings);
         if (scanner == null) {
             throw new IllegalArgumentException("Scanner cannot be null");
@@ -293,9 +318,17 @@ public final class SantaClaus {
         if (out == null) {
             throw new IllegalArgumentException("Output stream cannot be null");
         }
+        if (maximumActions < 0) {
+            throw new IllegalArgumentException("Maximum actions cannot be negative");
+        }
 
         boolean running = true;
+        int actions = 0;
         while (running) {
+            if (actions >= maximumActions) {
+                out.println("Action limit reached for this time interval.");
+                break;
+            }
             out.println();
             out.println("=== Santa Claus Menu ===");
             out.println("1. Display building characteristics (sorted by name, cleanliness, durability)");
@@ -317,6 +350,7 @@ public final class SantaClaus {
                     Building selected = selectBuildingFromMenu(buildings, scanner, out);
                     if (selected != null) {
                         inspectBuilding(selected, out);
+                        actions++;
                     }
                 }
                 case "3" -> {
@@ -329,6 +363,7 @@ public final class SantaClaus {
                             out.println(e.getMessage());
                         }
                     }
+                    actions++;
                 }
                 case "4" -> {
                     Building selected = selectBuildingFromMenu(buildings, scanner, out);
@@ -340,8 +375,12 @@ public final class SantaClaus {
                             out.println(e.getMessage());
                         }
                     }
+                    actions++;
                 }
-                case "5" -> transferCharacterFromMenu(buildings, scanner, out);
+                case "5" -> {
+                    transferCharacterFromMenu(buildings, scanner, out);
+                    actions++;
+                }
                 case "0" -> {
                     out.println("Exiting Santa Claus menu.");
                     running = false;

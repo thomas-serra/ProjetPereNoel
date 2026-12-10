@@ -301,16 +301,17 @@ public final class SantaClaus {
     /**
      * Ouvre le menu du Père Noël. Il se répète jusqu'au choix 0, jusqu'à la fin de l'entrée
      * ou jusqu'au nombre maximal d'actions : 1 affiche les bâtiments triés, 2 inspecte un bâtiment,
-     * 3 l'entretient, 4 le répare, 5 transfère un personnage, 0 quitte.
+     * 3 l'entretient, 4 le répare, 5 transfère un personnage, 6 affiche les personnages du village, 0 quitte.
      *
      * @param buildings les bâtiments à gérer
      * @param scanner l'entrée où lire les choix
      * @param out la sortie où afficher le menu
      * @param maximumActions le nombre maximal d'actions du Père Noël pendant cette unité de temps
+     * @return vrai si le Père Noël quitte le village (choix 0 ou fin de l'entrée), faux si ses actions sont épuisées
      * @throws IllegalArgumentException si un paramètre est null, si la liste contient null,
      *         ou si le nombre d'actions est négatif
      */
-    public void openMenu(List<Building> buildings, Scanner scanner, PrintStream out, int maximumActions) {
+    public boolean openMenu(List<Building> buildings, Scanner scanner, PrintStream out, int maximumActions) {
         validateBuildingList(buildings);
         if (scanner == null) {
             throw new IllegalArgumentException("Scanner cannot be null");
@@ -322,12 +323,11 @@ public final class SantaClaus {
             throw new IllegalArgumentException("Maximum actions cannot be negative");
         }
 
-        boolean running = true;
         int actions = 0;
-        while (running) {
+        while (true) {
             if (actions >= maximumActions) {
                 out.println("Action limit reached for this time interval.");
-                break;
+                return false;
             }
             out.println();
             out.println("=== Santa Claus Menu ===");
@@ -336,11 +336,12 @@ public final class SantaClaus {
             out.println("3. Maintain a building (cleanliness)");
             out.println("4. Repair a building (durability)");
             out.println("5. Transfer a character");
+            out.println("6. Display the characters of the village");
             out.println("0. Exit");
             out.print("Choice: ");
 
             if (!scanner.hasNextLine()) {
-                break;
+                return true;
             }
             String choice = scanner.nextLine().trim();
 
@@ -381,11 +382,38 @@ public final class SantaClaus {
                     transferCharacterFromMenu(buildings, scanner, out);
                     actions++;
                 }
+                case "6" -> displayVillageCharacters(buildings, out);
                 case "0" -> {
                     out.println("Exiting Santa Claus menu.");
-                    running = false;
+                    return true;
                 }
-                default -> out.println("Invalid choice. Please enter a number between 0 and 5.");
+                default -> out.println("Invalid choice. Please enter a number between 0 and 6.");
+            }
+        }
+    }
+
+    /**
+     * Affiche le nombre de personnages présents dans les bâtiments du village,
+     * puis les personnages de chaque bâtiment occupé, dans l'ordre de tri des bâtiments.
+     *
+     * @param buildings les bâtiments du village
+     * @param out la sortie où afficher le résultat
+     * @throws IllegalArgumentException si la sortie est null, ou si la liste est null ou contient null
+     */
+    public void displayVillageCharacters(List<Building> buildings, PrintStream out) {
+        if (out == null) {
+            throw new IllegalArgumentException("Output stream cannot be null");
+        }
+        List<Building> sorted = getSortedBuildings(buildings);
+        int count = 0;
+        for (Building building : sorted) {
+            count += building.getNbCharacters();
+        }
+        out.println("=== Characters of the village: " + count + " ===");
+        for (Building building : sorted) {
+            if (building.getNbCharacters() > 0) {
+                out.println(building.getName() + ":");
+                out.print(building.getCharacteristicsCharacters());
             }
         }
     }

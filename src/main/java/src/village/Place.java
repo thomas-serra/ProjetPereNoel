@@ -1,6 +1,7 @@
 package src.village;
 
 import src.buildings.Building;
+import src.buildings.ClockTower;
 import src.buildings.HouseOfSantaClaus;
 import src.characters.Character;
 import src.characters.Character.Sex;
@@ -147,11 +148,44 @@ public class Place {
     }
 
     /**
+     * Indique si un bâtiment est unique dans le village : la maison du Père Noël et la tour de l'horloge.
+     *
+     * @param building le bâtiment à vérifier
+     * @return vrai si le village ne peut en avoir qu'un
+     */
+    public static boolean isUniqueBuilding(Building building) {
+        return building instanceof HouseOfSantaClaus || building instanceof ClockTower;
+    }
+
+    /**
+     * Indique si ce lieu contient déjà un bâtiment d'une sorte donnée.
+     *
+     * @param kind la sorte de bâtiment cherchée
+     * @return vrai si le lieu en contient un
+     */
+    public boolean hasBuildingOfKind(Class<? extends Building> kind) {
+        return buildings.stream().anyMatch(kind::isInstance);
+    }
+
+    /**
+     * Indique si le village (ce lieu et les autres lieux de sa zone) contient déjà un bâtiment d'une sorte donnée.
+     *
+     * @param kind la sorte de bâtiment cherchée
+     * @return vrai si le village en contient un
+     */
+    private boolean villageHasBuildingOfKind(Class<? extends Building> kind) {
+        if (hasBuildingOfKind(kind)) {
+            return true;
+        }
+        return zone != null && zone.getPlaces().stream().anyMatch(place -> place.hasBuildingOfKind(kind));
+    }
+
+    /**
      * Ajoute un bâtiment au lieu, si le lieu a encore de la place en bâtiments, en superficie et en personnages.
      *
      * @param building le bâtiment à ajouter
-     * @throws IllegalArgumentException si le bâtiment est null, est déjà dans un lieu, ou si une limite du lieu
-     *         serait dépassée
+     * @throws IllegalArgumentException si le bâtiment est null, est déjà dans un lieu, si une limite du lieu
+     *         serait dépassée, ou si c'est un deuxième bâtiment unique (maison du Père Noël, tour de l'horloge)
      */
     public void addBuilding(Building building) {
         if (building == null) {
@@ -162,6 +196,9 @@ public class Place {
         }
         if (building.getPlace() != null) {
             throw new IllegalArgumentException("This building already belongs to another place");
+        }
+        if (isUniqueBuilding(building) && villageHasBuildingOfKind(building.getClass())) {
+            throw new IllegalArgumentException("There can only be one " + building.getClass().getSimpleName() + " in the village");
         }
         if (buildings.size() >= buildingCapacity) {
             throw new IllegalArgumentException("The place's building capacity has already been reached");

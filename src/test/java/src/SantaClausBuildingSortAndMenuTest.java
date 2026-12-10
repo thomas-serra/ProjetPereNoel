@@ -270,7 +270,7 @@ class SantaClausBuildingSortAndMenuTest {
     }
 
     /**
-     * Vérifie que les 8 bâtiments du village de départ sont triés dans le bon ordre.
+     * Vérifie que les 10 bâtiments du village de départ sont triés dans le bon ordre.
      * Le village est créé par une méthode à part ({@code Main.createDefaultVillage()}), ce qui permet de le tester sans lancer le menu.
      */
     @Test
@@ -278,19 +278,21 @@ class SantaClausBuildingSortAndMenuTest {
         Zone village = Main.createDefaultVillage();
         List<Building> sorted = santa.getSortedBuildings(village);
 
-        assertEquals(8, sorted.size());
+        assertEquals(10, sorted.size());
         // Les deux premiers s'appellent tous les deux "Chalet", avec une propreté de 25.0 ; la durabilité 40.0 doit passer avant 70.0
         assertEquals("Chalet", sorted.get(0).getName());
         assertEquals(40.0, sorted.get(0).getDurability());
         assertEquals("Chalet", sorted.get(1).getName());
         assertEquals(70.0, sorted.get(1).getDurability());
 
-        // Les autres sont dans l'ordre alphabétique : Clock Tower, Confectionery, House of Santa Claus, Magic School, Post Office, Reindeer Enclosure
+        // Les autres sont dans l'ordre alphabétique : Clock Tower, Confectionery, House of Santa Claus, Magic School, Post Office, Reindeer Enclosure, Reserve, Workshop
         assertEquals("Clock Tower", sorted.get(2).getName());
         assertEquals("Confectionery", sorted.get(3).getName());
         assertEquals("House of Santa Claus", sorted.get(4).getName());
         assertEquals("Magic School", sorted.get(5).getName());
         assertEquals("Post Office", sorted.get(6).getName());
         assertEquals("Reindeer Enclosure", sorted.get(7).getName());
+        assertEquals("Reserve", sorted.get(8).getName());
+        assertEquals("Workshop", sorted.get(9).getName());
     }
 }

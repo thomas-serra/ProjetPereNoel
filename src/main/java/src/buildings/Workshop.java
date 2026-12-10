@@ -53,4 +53,17 @@ public class Workshop extends Building {
         else
             throw new IllegalArgumentException("Only pixies and Christmas fairies can work in the workshop");
     }
+
+    /**
+     * Fait travailler les lutins et les fées de Noël présents dans l'atelier.
+     */
+    @Override
+    public void performActivities() {
+        super.performActivities();
+        for (Character c : new java.util.ArrayList<>(getLstCharacters())) {
+            if (c instanceof Pixie || c instanceof ChristmasFairy) {
+                toWork(c);
+            }
+        }
+    }
 }

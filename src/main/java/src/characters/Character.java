@@ -63,6 +63,11 @@ public class Character implements Observer<Event> {
     public static final int LOSS_THRESHOLD = 0;      // totalMagic <= seuil -> partie perdue
 
     /**
+     * À cette magie totale ou au-dessus, la partie est gagnée : le Père Noël lance sa tournée.
+     */
+    public static final int WIN_THRESHOLD = 30;
+
+    /**
      * Nom du personnage.
      */
     private String name;
@@ -289,6 +294,16 @@ public class Character implements Observer<Event> {
      */
     public static boolean isGameLost() {
         return totalMagic <= LOSS_THRESHOLD;
+    }
+
+    /**
+     * Indique si la partie est gagnée, parce que la magie de Noël totale est assez haute
+     * pour que le Père Noël lance sa tournée.
+     *
+     * @return vrai si la partie est gagnée
+     */
+    public static boolean isGameWon() {
+        return totalMagic >= WIN_THRESHOLD;
     }
 
     /**

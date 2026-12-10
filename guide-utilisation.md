@@ -36,7 +36,6 @@ Maven telecharge automatiquement les dependances declares dans `pom.xml`.
 | Maven Compiler | Java source/cible 25 | Compilation du projet |
 | JUnit Jupiter | 5.11.4 | Tests unitaires |
 | JaCoCo Maven Plugin | 0.8.14 | Mesure de couverture |
-| Travis CI | Ubuntu Noble | Integration continue |
 | Jenkins + Docker | Jenkins LTS / Docker Compose | Integration continue locale ou serveur |
 
 Il n'y a pas de dependance externe d'execution autre que celles gerees par Maven pour les tests.
@@ -76,35 +75,17 @@ mvn clean compile
 
 ## Utiliser les fonctionnalites Java
 
-Les fonctionnalites principales sont testees dans `src/test/java/src/`. Pour cibler une classe de test, par exemple les rencontres funebres :
+Les fonctionnalites principales sont testees dans `src/test/java/src/`. Pour cibler une classe de test, par exemple la simulation du village :
 
 ```bash
-mvn -Dtest=FuneralMeetingTest test
+mvn -Dtest=SimulationTest test
 ```
 
 Pour executer plusieurs classes precisement :
 
 ```bash
-mvn -Dtest=CharacterTest,FuneralMeetingTest,HowlTest test
+mvn -Dtest=CharacterTest,SimulationTest,HowlTest test
 ```
-
-## Integration continue avec Travis CI
-
-Le fichier `.travis.yml` active Java 25 et execute :
-
-```bash
-mvn clean verify
-```
-
-Pour declencher une verification :
-
-```bash
-git add .
-git commit -m "fix: correction"
-git push origin main
-```
-
-Travis CI doit etre active pour le depot depuis son tableau de bord GitHub. A chaque push ou pull request, il affiche un resultat vert ou rouge selon le build.
 
 ## Integration continue avec Jenkins et Docker
 

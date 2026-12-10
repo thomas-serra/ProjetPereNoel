@@ -6,14 +6,18 @@ import org.junit.jupiter.api.Test;
 import src.buildings.Building;
 import src.buildings.Chalet;
 import src.buildings.ClockTower;
+import src.buildings.Confectionery;
 import src.buildings.HouseOfSantaClaus;
 import src.buildings.MagicSchool;
+import src.buildings.Playground;
 import src.buildings.Workshop;
 import src.characters.Character;
 import src.characters.Character.Sex;
+import src.characters.creatures.LivingSnowman;
 import src.characters.creatures.NorthSpirit;
 import src.characters.humanoids.ChristmasFairy;
 import src.characters.humanoids.Pixie;
+import src.characters.humanoids.PostmasterElf;
 import src.characters.humanoids.VisitingChild;
 import src.events.FuneralMeeting;
 import src.village.Place;
@@ -289,5 +293,63 @@ class SimulationTest {
         Place third = new Place("Third", 5);
         third.addBuilding(new HouseOfSantaClaus(100f));
         assertThrows(IllegalArgumentException.class, () -> zone.addPlace(third));
+    }
+
+    /**
+     * Vérifie qu'un lutin peut faire une farce pendant que le temps passe, puis redevient un lutin normal.
+     * La boucle du temps le rend farceur seulement le temps de la farce, car le sujet dit qu'il l'est temporairement ;
+     * l'humanoïde qui ne travaille pas à côté de lui gagne de la magie.
+     */
+    @Test
+    void pixieCanPlayAPrankWhileTimePasses() {
+        Chalet chalet = new Chalet(80f, 4, Sex.MALE);
+        Pixie prankster = new Pixie("Pip", Sex.MALE, 312);
+        PostmasterElf idleElf = new PostmasterElf("Bernard", Sex.MALE, 520);
+        chalet.welcomeCharacter(prankster);
+        chalet.welcomeCharacter(idleElf);
+        Zone village = villageWith(chalet);
+
+        village.advanceTime(ALWAYS_LOWEST);
+
+        assertEquals(1, idleElf.getMagicIndicator());
+        assertFalse(prankster.isPrankster());
+    }
+
+    /**
+     * Vérifie qu'un bonhomme de neige resté plus de 3 unités de temps à l'intérieur fond et quitte son bâtiment.
+     * La boucle du temps lui fait passer un tour à chaque unité de temps, avec {@code spendTurn()}.
+     */
+    @Test
+    void snowmanStayingInsideMeltsAndLeavesItsBuilding() {
+        Confectionery confectionery = new Confectionery(110f, 8);
+        LivingSnowman snowman = new LivingSnowman("Frosty", Sex.MALE, 1);
+        confectionery.welcomeCharacter(snowman);
+        Zone village = villageWith(confectionery);
+
+        for (int i = 0; i < 4; i++) {
+            village.advanceTime(ALWAYS_LOWEST);
+        }
+
+        assertTrue(snowman.isMelted());
+        assertFalse(confectionery.getLstCharacters().contains(snowman));
+    }
+
+    /**
+     * Vérifie qu'un bonhomme de neige ne fond jamais à l'aire de jeux.
+     * L'aire de jeux est en plein air : la boucle du temps lui fait passer ses tours à l'extérieur.
+     */
+    @Test
+    void snowmanNeverMeltsAtThePlayground() {
+        Playground playground = new Playground(150f, 10);
+        LivingSnowman snowman = new LivingSnowman("Frosty", Sex.MALE, 1);
+        playground.welcomeCharacter(snowman);
+        Zone village = villageWith(playground);
+
+        for (int i = 0; i < 10; i++) {
+            village.advanceTime(ALWAYS_LOWEST);
+        }
+
+        assertFalse(snowman.isMelted());
+        assertTrue(playground.getLstCharacters().contains(snowman));
     }
 }

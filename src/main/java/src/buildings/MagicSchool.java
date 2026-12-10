@@ -5,11 +5,26 @@ import src.characters.actions.FantasticBeing;
 import java.util.Iterator;
 import java.util.List;
 
+/**
+ * École de magie : lieu où les êtres fantastiques peuvent se comporter librement en êtres fantastiques.
+ */
 public class MagicSchool extends Building{
+
+    /**
+     * Crée une école de magie.
+     *
+     * @param surface la superficie de l'école
+     * @param capacity le nombre maximal de personnages
+     */
     public MagicSchool(float surface, int capacity) {
         super(surface, capacity);
     }
 
+    /**
+     * Fait se comporter un personnage en être fantastique, s'il en est un et s'il est dans l'école.
+     *
+     * @param c le personnage concerné
+     */
     public void doFantasticThings(Character c) {
         if (c instanceof FantasticBeing being) {
             List<?> lst = super.getLstCharacters();

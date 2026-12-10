@@ -6,12 +6,27 @@ import src.characters.humanoids.PostmasterElf;
 import java.util.Iterator;
 import java.util.List;
 
+/**
+ * Bureau de poste : lieu de travail des elfes postiers, interdit aux créatures.
+ */
 public class PostOffice extends Building{
 
+    /**
+     * Crée un bureau de poste.
+     *
+     * @param surface la superficie du bureau de poste
+     * @param capacity le nombre maximal de personnages
+     */
     public PostOffice(float surface, int capacity) {
         super(surface, capacity);
     }
 
+    /**
+     * Accueille un personnage, sauf si c'est une créature.
+     *
+     * @param c le personnage à accueillir
+     * @throws IllegalArgumentException si le personnage est une créature ou ne peut pas être accueilli
+     */
     @Override
     public void welcomeCharacter(Character c) {
         if (c instanceof Creature)
@@ -19,6 +34,11 @@ public class PostOffice extends Building{
         super.welcomeCharacter(c);
     }
 
+    /**
+     * Fait travailler un elfe postier, s'il est dans le bureau de poste.
+     *
+     * @param postmasterElf l'elfe qui travaille
+     */
     public void toWork(PostmasterElf postmasterElf) {
         List<?> lst = super.getLstCharacters();
         Iterator<?> it = lst.iterator();

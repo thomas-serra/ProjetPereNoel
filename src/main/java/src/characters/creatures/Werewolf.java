@@ -1,5 +1,6 @@
 package src.characters.creatures;
 
+import src.characters.actions.FantasticBeing;
 import src.characters.creatures.werewolfs.HierarchyRank;
 import src.characters.creatures.werewolfs.Pack;
 import src.events.Howl;
@@ -19,7 +20,7 @@ import java.util.Set;
  * Sous forme de loup, il hurle, et ses hurlements sont entendus par tous les loups-garous du monde.
  * Il peut se transformer en humain, pour un temps ou pour toujours.
  */
-public final class Werewolf extends Creature {
+public final class Werewolf extends Creature implements FantasticBeing {
 
     /**
      * Catégorie d'âge du loup-garou : jeune, adulte ou vieux.
@@ -850,6 +851,16 @@ public final class Werewolf extends Creature {
             pack.updateRelegations();
         } else {
             this.decreaseDominanceFactor();
+        }
+    }
+
+    /**
+     * Se comporte en être fantastique : sa magie augmente. Seul un loup-garou vivant sous forme de loup le peut.
+     */
+    @Override
+    public void doFantasticThings() {
+        if (canHowl()) {
+            increaseMagicLevel();
         }
     }
 

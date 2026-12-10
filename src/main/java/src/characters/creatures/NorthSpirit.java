@@ -1,7 +1,14 @@
 package src.characters.creatures;
 
-public class NorthSpirit extends Creature {
+import src.characters.actions.FantasticBeing;
+
+public class NorthSpirit extends Creature implements FantasticBeing {
     public NorthSpirit(String name, Sex sex, int age) {
         super(name, sex, age);
+    }
+
+    @Override
+    public void doFantasticThings() {
+        increaseMagicLevel();
     }
 }

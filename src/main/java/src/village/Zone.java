@@ -7,6 +7,8 @@ import src.events.FuneralMeeting;
 import src.buildings.Building;
 import src.buildings.Reserve;
 import src.characters.Character;
+import src.characters.creatures.Creature;
+import src.characters.humanoids.Humanoids;
 import src.modules.Food;
 
 import java.util.ArrayList;
@@ -147,7 +149,8 @@ public class Zone {
      *
      * @param place le lieu à ajouter
      * @throws IllegalArgumentException si le lieu est null, est déjà dans une zone,
-     *         ou a une meute d'une autre colonie que celle de la zone
+     *         ou a une meute d'une autre colonie que celle de la zone,
+     *         ou contient un bâtiment unique que la zone a déjà
      */
     public void addPlace(Place place) {
         if (place == null) {
@@ -158,6 +161,12 @@ public class Zone {
         }
         if (place.getZone() != null) {
             throw new IllegalArgumentException("This place already belongs to another zone");
+        }
+        for (Building building : place.getBuildings()) {
+            if (Place.isUniqueBuilding(building)
+                    && places.stream().anyMatch(other -> other.hasBuildingOfKind(building.getClass()))) {
+                throw new IllegalArgumentException("There can only be one " + building.getClass().getSimpleName() + " in the village");
+            }
         }
 
         Pack incomingPack = place.getPack();
@@ -215,9 +224,10 @@ public class Zone {
     }
 
     /**
-     * Fait passer une unité de temps complète dans le village : des personnages ont plus faim,
-     * sont plus fatigués ou perdent de la magie, des bâtiments se salissent, des réserves se remplissent,
-     * et une rencontre funèbre peut être annoncée. Les changements sont tirés au hasard : une réserve
+     * Fait passer une unité de temps complète dans le village : les personnages font les activités de leur bâtiment,
+     * des personnages ont plus faim, sont plus fatigués ou perdent de la magie, des bâtiments se salissent,
+     * les occupants des bâtiments sales perdent de la magie, des réserves se remplissent,
+     * et un humanoïde peut se faire dévorer lors d'une rencontre funèbre. Les changements sont tirés au hasard : une réserve
      * ou un personnage peut rester inchangé s'il n'y a pas de cible possible.
      */
     public void advanceTime() {
@@ -238,6 +248,10 @@ public class Zone {
 
         List<Building> buildings = getAllBuildings();
         List<Character> characters = getAllCharacters();
+
+        for (Building building : buildings) {
+            building.performActivities();
+        }
 
         if (!characters.isEmpty()) {
             int modifiedCharacters = 1 + random.nextInt(Math.min(3, characters.size()));
@@ -288,10 +302,116 @@ public class Zone {
             }
         }
 
-        if (!characters.isEmpty() && random.nextDouble() < 0.20) {
-            Character deceased = characters.get(random.nextInt(characters.size()));
-            announceEvent(new FuneralMeeting(deceased));
+        for (Building building : buildings) {
+            if (building.getCleanlinessStatus() == Building.Cleanliness.BAD) {
+                for (Character occupant : building.getLstCharacters()) {
+                    occupant.decreaseMagic();
+                }
+            }
         }
+
+        if (random.nextDouble() < 0.20) {
+            devourHumanoid(random);
+        }
+    }
+
+    /**
+     * Rencontre funèbre : dans un bâtiment où se trouvent à la fois une créature et un humanoïde,
+     * un humanoïde se fait dévorer, de préférence un humanoïde qui dort. Il disparaît du bâtiment,
+     * puis la rencontre funèbre est annoncée aux personnages du bâtiment : les humanoïdes qui y assistent
+     * perdent beaucoup de magie. S'il n'y a aucun bâtiment de ce genre, rien ne se passe.
+     *
+     * @param random le générateur aléatoire
+     */
+    private void devourHumanoid(Random random) {
+        List<Building> scenes = new ArrayList<>();
+        for (Building building : getAllBuildings()) {
+            boolean hasCreature = false;
+            boolean hasHumanoid = false;
+            for (Character character : building.getLstCharacters()) {
+                hasCreature |= character instanceof Creature;
+                hasHumanoid |= character instanceof Humanoids;
+            }
+            if (hasCreature && hasHumanoid) {
+                scenes.add(building);
+            }
+        }
+        if (scenes.isEmpty()) {
+            return;
+        }
+        Building scene = scenes.get(random.nextInt(scenes.size()));
+        List<Humanoids> victims = new ArrayList<>();
+        for (Character character : scene.getLstCharacters()) {
+            if (character instanceof Humanoids humanoid) {
+                victims.add(humanoid);
+            }
+        }
+        Humanoids victim = victims.stream()
+                .filter(Character::isSleeping)
+                .findFirst()
+                .orElse(victims.get(random.nextInt(victims.size())));
+        scene.removeCharacter(victim);
+        System.out.println(victim.getName() + " has been devoured in the " + scene.getName() + ".");
+        scene.announceEvent(new FuneralMeeting(victim));
+    }
+
+    /**
+     * Lance une partie complète dans la console, avec 5 actions par unité de temps.
+     */
+    public void play() {
+        play(new Random(), new Scanner(System.in), System.out, 5);
+    }
+
+    /**
+     * Lance une partie complète : les unités de temps se suivent, et à chacune le temps avance,
+     * puis le Père Noël agit. La partie s'arrête quand la magie de Noël totale atteint
+     * {@link Character#WIN_THRESHOLD} (victoire : le Père Noël lance sa tournée), quand elle tombe à
+     * {@link Character#LOSS_THRESHOLD} (défaite), ou quand le Père Noël quitte le village.
+     *
+     * @param random le générateur aléatoire
+     * @param scanner l'entrée où lire les choix
+     * @param out la sortie où afficher la partie
+     * @param maximumSantaActions le nombre maximal d'actions du Père Noël par unité de temps
+     * @return vrai si la partie est gagnée
+     * @throws IllegalArgumentException si un paramètre est null
+     */
+    public boolean play(Random random, Scanner scanner, PrintStream out, int maximumSantaActions) {
+        if (random == null || scanner == null || out == null) {
+            throw new IllegalArgumentException("Random generator, scanner and output stream cannot be null");
+        }
+        out.println("Goal: raise the total Christmas magic to " + Character.WIN_THRESHOLD
+                + " before it falls to " + Character.LOSS_THRESHOLD + ".");
+        int interval = 0;
+        while (true) {
+            interval++;
+            out.println();
+            out.println("=== Time interval " + interval + " ===");
+            advanceTime(random);
+            out.println("Total Christmas magic: " + Character.getTotalMagic() + "/" + Character.WIN_THRESHOLD);
+            if (Character.isGameWon() || Character.isGameLost()) {
+                return endGame(out);
+            }
+            boolean santaLeaves = SantaClaus.getInstance().openMenu(getAllBuildings(), scanner, out, maximumSantaActions);
+            if (santaLeaves) {
+                out.println("Santa Claus leaves the village. See you soon!");
+                return false;
+            }
+        }
+    }
+
+    /**
+     * Affiche la fin de la partie : victoire ou défaite.
+     *
+     * @param out la sortie où afficher le message
+     * @return vrai si la partie est gagnée
+     */
+    private boolean endGame(PrintStream out) {
+        if (Character.isGameWon()) {
+            out.println("The Christmas magic is strong enough: Santa Claus starts his tour. You win!");
+            return true;
+        }
+        out.println("There is no Christmas magic left in the village. You lose!");
+        return false;
     }
 
     /**

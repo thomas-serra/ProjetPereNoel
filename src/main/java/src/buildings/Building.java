@@ -10,19 +10,34 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Building extends Observable<Event> {
+    private String name;
     private float surface;
     private int capacity;
     private double cleanlinessDegree = 100.0;
     private Cleanliness cleanlinessStatus = Cleanliness.GOOD;
+    private double durability = MAXIMUM_DURABILITY_LEVEL;
     private int nbCharacters = 0;
     private List<Character> lstCharacters = new ArrayList<>();
     private static final float MAXIMUM_CLEANLINESS_LEVEL = 100;
+    private static final double MAXIMUM_DURABILITY_LEVEL = 100.0;
     private boolean closed = false;
     private Place place;
 
     public Building(float surface, int capacity) {
+        this.name = getClass().getSimpleName();
         this.surface = surface;
         this.capacity = capacity;
+    }
+
+    public Building(String name, float surface, int capacity) {
+        this(surface, capacity);
+        setName(name);
+    }
+
+    public Building(String name, float surface, int capacity, double cleanlinessDegree, double durability) {
+        this(name, surface, capacity);
+        setCleanlinessDegree(cleanlinessDegree);
+        setDurability(durability);
     }
 
     public void welcomeCharacter(Character c) {
@@ -37,6 +52,9 @@ public class Building extends Observable<Event> {
         }
         if (nbCharacters >= capacity) {
             throw new IllegalArgumentException("The building's capacity has already been reached");
+        }
+        if (place != null) {
+            place.validateCharacterCapacity(c);
         }
         if (c.getCurrentBuilding() != null && c.getCurrentBuilding() != this) {
             c.getCurrentBuilding().removeCharacter(c);
@@ -79,6 +97,52 @@ public class Building extends Observable<Event> {
 
     public boolean isClosed() {
         return closed;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Building name cannot be null or blank");
+        }
+        this.name = name;
+    }
+
+    public float getSurface() {
+        return surface;
+    }
+
+    public int getCapacity() {
+        return capacity;
+    }
+
+    public double getCleanlinessDegree() {
+        return cleanlinessDegree;
+    }
+
+    public void setCleanlinessDegree(double cleanlinessDegree) {
+        if (Double.isNaN(cleanlinessDegree) || cleanlinessDegree < 0 || cleanlinessDegree > MAXIMUM_CLEANLINESS_LEVEL) {
+            throw new IllegalArgumentException("Cleanliness degree must be between 0 and " + MAXIMUM_CLEANLINESS_LEVEL);
+        }
+        this.cleanlinessDegree = cleanlinessDegree;
+        updateCleanlinessDegree();
+    }
+
+    public Cleanliness getCleanlinessStatus() {
+        return cleanlinessStatus;
+    }
+
+    public double getDurability() {
+        return durability;
+    }
+
+    public void setDurability(double durability) {
+        if (Double.isNaN(durability) || durability < 0 || durability > MAXIMUM_DURABILITY_LEVEL) {
+            throw new IllegalArgumentException("Durability must be between 0 and " + MAXIMUM_DURABILITY_LEVEL);
+        }
+        this.durability = durability;
     }
 
     public int getNbCharacters() {
@@ -125,6 +189,26 @@ public class Building extends Observable<Event> {
         updateCleanlinessDegree();
     }
 
+    public void repairBuilding() {
+        if (durability >= MAXIMUM_DURABILITY_LEVEL) {
+            throw new IllegalArgumentException("The building is already at maximum durability, it cannot be repaired");
+        }
+        if (durability + 30 > MAXIMUM_DURABILITY_LEVEL) {
+            durability = MAXIMUM_DURABILITY_LEVEL;
+        } else {
+            durability += 30;
+        }
+    }
+
+    public String getCharacteristics() {
+        return name
+                + " | surface=" + surface
+                + " | capacity=" + nbCharacters + "/" + capacity
+                + " | cleanliness=" + cleanlinessDegree + " (" + cleanlinessStatus + ")"
+                + " | durability=" + durability
+                + " | closed=" + closed;
+    }
+
     public StringBuilder getCharacteristicsCharacters() {
         StringBuilder str = new StringBuilder();
         for (Character c : lstCharacters) str.append(c.toString()).append('\n');
@@ -142,9 +226,12 @@ public class Building extends Observable<Event> {
     @Override
     public String toString() {
         return "Building{" +
-                "surface=" + surface +
+                "name='" + name + '\'' +
+                ", surface=" + surface +
                 ", capacity=" + capacity +
                 ", cleanlinessDegree=" + cleanlinessDegree +
+                ", cleanlinessStatus=" + cleanlinessStatus +
+                ", durability=" + durability +
                 ", nbCharacters=" + nbCharacters +
                 '}';
     }
@@ -161,7 +248,7 @@ public class Building extends Observable<Event> {
         this.place = place;
     }
 
-    private static enum Cleanliness {
+    public enum Cleanliness {
         BAD, CORRECT, GOOD
     }
 }

@@ -1,0 +1,64 @@
+jenkins:
+  systemMessage: "Jenkins configure automatiquement via Docker & JCasC pour ProjetPereNoel (Java 25 + Maven)\n"
+  numExecutors: 2
+  mode: NORMAL
+
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_USER:-admin}"
+          password: "${JENKINS_ADMIN_PASSWORD:-admin}"
+
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: JAVA_HOME
+            value: /opt/java/jdk-25
+          - key: MAVEN_HOME
+            value: /opt/maven
+          - key: PATH+BUILD_TOOLS
+            value: /opt/java/jdk-25/bin:/opt/maven/bin
+
+jobs:
+  - script: |
+      pipelineJob('ProjetPereNoel-Local') {
+        description('Build et tests Maven (Java 25) depuis le depot local monte dans /workspace-local')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('file:///workspace-local')
+                  refspec('HEAD')
+                }
+                branch('FETCH_HEAD')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(false)
+          }
+        }
+      }
+
+      pipelineJob('ProjetPereNoel-GitHub') {
+        description('Build et tests Maven (Java 25) depuis le depot GitHub thomas-serra/ProjetPereNoel')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('https://github.com/thomas-serra/ProjetPereNoel.git')
+                }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

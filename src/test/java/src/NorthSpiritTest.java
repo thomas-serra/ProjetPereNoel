@@ -3,6 +3,7 @@ package src;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import src.characters.Character.Sex;
+import src.characters.actions.FantasticBeing;
 import src.characters.creatures.Creature;
 import src.characters.creatures.NorthSpirit;
 
@@ -32,5 +33,16 @@ class NorthSpiritTest {
     @Test
     void canActAtFirst() {
         assertTrue(spirit.canAct());
+    }
+
+    @Test
+    void isAFantasticBeing() {
+        assertTrue(spirit instanceof FantasticBeing);
+    }
+
+    @Test
+    void doingFantasticThingsRaisesMagic() {
+        spirit.doFantasticThings();
+        assertEquals(1, spirit.getMagicIndicator());
     }
 }

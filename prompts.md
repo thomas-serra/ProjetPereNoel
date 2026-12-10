@@ -76,4 +76,11 @@ Ce document retrace les principales demandes adressees aux assistants Copilot et
 | --- | --- | --- | --- | --- |
 | Documenter l'ensemble des prompts du projet | Antigravity | Recuperer la liste des prompts depuis le debut du projet et les mettre dans `prompts.md`. | Extraction chronologique des 6 sessions Antigravity depuis les journaux de conversation et mise a jour de `prompts.md`. | Fournit un historique complet et fidele de tous les prompts utilises sur le projet. |
 
+### Session du 10/12/2026 — Integration continue avec Jenkins et Docker
 
+| Tache | Outil | Prompt (resume) | Solution proposee | Utilite |
+| --- | --- | --- | --- | --- |
+| Remplacer Travis CI par Jenkins | Antigravity | Configurer l'integration continue avec Jenkins a la place de Travis CI. | Creation de `Jenkinsfile` (pipeline declaratif verifiant Java/Maven, executant `mvn -B clean verify`, publiant JUnit et archivant JaCoCo + `.jar`). | Automatise la compilation, les tests et la couverture dans Jenkins. |
+| Conteneuriser et preconfigurer Jenkins | Antigravity | Creer un Docker completement configure pour Jenkins et documenter la procedure dans le guide. | Creation de `docker-compose.yml`, `docker/jenkins/Dockerfile` (Temurin JDK 25 + Maven 3.9.11), `plugins.txt`, `jenkins.yaml` (JCasC + jobs `ProjetPereNoel-Local` et `ProjetPereNoel-GitHub`) et mise a jour de `guide-utilisation.md`. | Permet de demarrer un Jenkins pret a l'emploi en une commande sans configuration manuelle. |
+| Installer Docker et adapter `.gitignore` | Antigravity | Installer Docker sur la machine et mettre a jour `.gitignore`. | Installation de `moby-engine`, `docker-cli` et `docker-compose`, demarrage du service Docker et du conteneur Jenkins, verification HTTP `200`, et ajout des regles Docker/Jenkins dans `.gitignore`. | Rend l'environnement Docker operationnel localement et evite de versionner les fichiers locaux. |
+| Tester le pipeline Jenkins | Antigravity | Expliquer comment tester la chaine Jenkins et Docker mise en place. | Procedure pas a pas : commit du `Jenkinsfile`, connexion sur `http://localhost:8080`, lancement de `ProjetPereNoel-Local` et verification de la console, des tests JUnit et des artefacts JaCoCo. | Permet de valider facilement l'execution de bout en bout du pipeline CI. |

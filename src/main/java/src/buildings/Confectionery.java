@@ -20,8 +20,6 @@ public class Confectionery extends Building{
         super(surface, capacity);
     }
 
-    // TODO : ajouter des observateurs pour le repos
-
     /**
      * Fait manger une nourriture à un personnage, s'il est dans la confiserie.
      *

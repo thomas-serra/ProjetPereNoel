@@ -17,7 +17,7 @@ Le projet est construit avec Maven. Les tests JUnit 5 sont executes lors de la v
 
 - [guide-utilisation.md](guide-utilisation.md) : installation, dependances, commandes et utilisation de l'application.
 - [manuel-utilisation.md](manuel-utilisation.md) : manuel d'utilisation, avec des scenarios pas a pas.
-- [prompts.md](prompts.md) : synthese des demandes faites aux assistants Copilot et Antigravity pendant le developpement.
+- [prompts.md](prompts.md) : synthese des demandes faites aux assistants Copilot, Antigravity et Claude pendant le developpement.
 
 ## Structure principale
 

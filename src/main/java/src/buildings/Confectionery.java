@@ -1,6 +1,6 @@
 package src.buildings;
 
-import src.modules.Food
+import src.modules.Food;
 import src.characters.Character;
 import java.util.Iterator;
 import java.util.List;
@@ -17,5 +17,6 @@ public class Confectionery extends Building{
         Iterator<?> it = lst.iterator();
         for (;it.hasNext();) {
             if (it.next().equals(c)) c.eat(food);
+        }
     }
 }

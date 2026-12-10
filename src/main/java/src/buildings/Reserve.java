@@ -1,14 +1,16 @@
 package src.buildings;
 
 
-import src.modules.Food
+import src.modules.Food;
 import src.characters.Character;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Reserve extends Building {
 
 	private Map<Food, Integer> inventory;
-	
+
     public Reserve(float surface, int capacity, List<Food> inventory, int quantity) {
         super(surface, capacity);
         this.inventory = new HashMap<>();

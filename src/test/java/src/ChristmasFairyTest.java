@@ -3,6 +3,7 @@ package src;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import src.characters.Character.Sex;
+import src.characters.actions.FantasticBeing;
 import src.characters.actions.Work;
 import src.characters.humanoids.ChristmasFairy;
 import src.characters.humanoids.Humanoids;
@@ -54,5 +55,16 @@ class ChristmasFairyTest {
         fairy.toWork();
         fairy.activity(false);
         assertFalse(fairy.isWorking());
+    }
+
+    @Test
+    void isAFantasticBeing() {
+        assertTrue(fairy instanceof FantasticBeing);
+    }
+
+    @Test
+    void doingFantasticThingsRaisesMagic() {
+        fairy.doFantasticThings();
+        assertEquals(1, fairy.getMagicIndicator());
     }
 }
